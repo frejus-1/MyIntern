@@ -17,7 +17,8 @@ class Stagiaire extends Model
         'email',
         'niveau',
         'statut',
-        'user_id'
+        'user_id',
+        'avatar'
     ];
 
     public function user()
@@ -38,4 +39,5 @@ class Stagiaire extends Model
 
         return back()->with('success', 'Supprimé définitivement');
     }
+    
 }

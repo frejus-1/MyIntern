@@ -15,7 +15,8 @@ class Rapport extends Model
         'date',
         'contenu',
         'fichier',
-        'statut'
+        'statut',
+        'feedback'
     ];
 
     public function user()

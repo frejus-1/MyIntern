@@ -4,15 +4,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion stagiare | Admin espace</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>MyIntern | Espace Admin</title>
+    <link rel="icon" type="image/png" href="{{ asset('logo_source.png') }}?v={{ time() }}">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
     <style>
         :root {
             --sidebar-width: 280px;
@@ -53,14 +58,6 @@
             margin-bottom: 40px;
         }
 
-        .logo-icon {
-            background: linear-gradient(135deg, var(--primary), #a855f7);
-            padding: 10px;
-            border-radius: 12px;
-            display: flex;
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
-        }
-
         .nav-link {
             display: flex;
             align-items: center;
@@ -95,6 +92,8 @@
 
         /* TOPBAR FLOTTANTE */
         .topbar {
+            position: relative;
+            z-index: 1000;
             background: var(--glass);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(226, 232, 240, 0.8);
@@ -107,21 +106,25 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
         }
 
-        .hamburger {
-            display: none;
-            background: white;
-            border: 1px solid #e2e8f0;
-            padding: 10px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: 0.2s;
+        /* RESPONSIVE & MOBILE OVERLAY */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1050;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
         }
 
-        .hamburger:hover {
-            background: #f1f5f9;
+        .overlay.show {
+            opacity: 1;
+            pointer-events: auto;
         }
 
-        /* RESPONSIVE */
         @media (max-width: 992px) {
             .sidebar {
                 transform: translateX(-100%);
@@ -134,10 +137,6 @@
             .main-content {
                 margin-left: 0;
                 padding: 20px;
-            }
-
-            .hamburger {
-                display: block;
             }
         }
 
@@ -171,17 +170,15 @@
             }
         }
 
-        /* Conteneur de la pagination */
+        /* Modern Pagination UI */
         .modern-pagination-wrapper .pagination {
             gap: 8px;
             border: none;
         }
 
-        /* Style de base des items */
         .modern-pagination-wrapper .page-item .page-link {
             border: none;
             border-radius: 12px !important;
-            /* Coins arrondis modernes */
             padding: 10px 18px;
             color: #64748b;
             font-weight: 600;
@@ -195,7 +192,6 @@
             min-width: 44px;
         }
 
-        /* Effet au survol */
         .modern-pagination-wrapper .page-item:not(.active):not(.disabled) .page-link:hover {
             background-color: #f1f5f9;
             color: #6366f1;
@@ -203,7 +199,6 @@
             box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
         }
 
-        /* Page Active : Effet de brillance */
         .modern-pagination-wrapper .page-item.active .page-link {
             background: linear-gradient(135deg, #6366f1, #a855f7);
             color: white;
@@ -212,14 +207,6 @@
             z-index: 3;
         }
 
-        /* Boutons Précédent / Suivant */
-        .modern-pagination-wrapper .page-item:first-child .page-link,
-        .modern-pagination-wrapper .page-item:last-child .page-link {
-            background-color: #ffffff;
-            border: 1px solid #e2e8f0;
-        }
-
-        /* État désactivé */
         .modern-pagination-wrapper .page-item.disabled .page-link {
             background: transparent;
             border: none;
@@ -227,24 +214,6 @@
             opacity: 0.6;
         }
 
-        /* Animation d'entrée pour les chiffres */
-        .modern-pagination-wrapper .page-item {
-            animation: fadeInPagination 0.4s ease forwards;
-        }
-
-        @keyframes fadeInPagination {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Conteneur de l'icône avec un effet de brillance */
         .logo-icon-admin {
             background: rgba(255, 255, 255, 0.2);
             backdrop-filter: blur(4px);
@@ -266,16 +235,17 @@
             text-transform: uppercase;
         }
 
-        /* Animation de la main qui fait coucou */
         .waving-hand {
             display: inline-block;
             animation: wave 2.5s infinite;
             transform-origin: 70% 70%;
-            /* Point de pivot pour un mouvement naturel */
         }
 
         @keyframes wave {
-            0% {
+
+            0%,
+            60%,
+            100% {
                 transform: rotate(0.0deg)
             }
 
@@ -283,7 +253,6 @@
                 transform: rotate(14.0deg)
             }
 
-            /* Mouvement rapide au début */
             20% {
                 transform: rotate(-8.0deg)
             }
@@ -299,18 +268,8 @@
             50% {
                 transform: rotate(10.0deg)
             }
-
-            60% {
-                transform: rotate(0.0deg)
-            }
-
-            /* Pause à la fin */
-            100% {
-                transform: rotate(0.0deg)
-            }
         }
 
-        /* Style du bouton Hamburger */
         .hamburger-custom {
             background: white;
             border: 1px solid #e2e8f0;
@@ -318,6 +277,7 @@
             border-radius: 12px;
             color: #64748b;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
             align-items: center;
             justify-content: center;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
@@ -325,14 +285,11 @@
 
         .hamburger-custom:hover {
             background: #6366f1;
-            /* Couleur primaire au survol */
             color: white;
             transform: rotate(90deg);
-            /* Rotation fluide de l'icône menu */
             box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
         }
 
-        /* Style du texte de bienvenue */
         .welcome-text {
             color: #1e293b;
             letter-spacing: -0.5px;
@@ -345,16 +302,29 @@
             font-weight: 800;
         }
 
-        /* Visible par défaut sur mobile */
         .hamburger {
             display: flex;
         }
 
-        /* Caché dès qu'on dépasse 992px (Desktop) */
         @media (min-width: 992px) {
             .hamburger {
                 display: none;
             }
+        }
+
+        /* AJUSTEMENT CRITIQUE : Évite les bugs de clic sur l'icône Lucide */
+        .btn-delete-notif {
+            z-index: 10;
+        }
+
+        .btn-delete-notif * {
+            pointer-events: none;
+        }
+
+        .btn-delete-notif:hover {
+            color: #ef4444 !important;
+            background-color: #ffeeef !important;
+            border-radius: 8px;
         }
     </style>
 </head>
@@ -364,66 +334,70 @@
     <div class="sidebar" id="sidebar">
         <div class="logo-box d-flex align-items-center gap-2">
             <div class="logo-icon-admin">
-                <i data-lucide="shield-check" class="text-white" size="22"></i>
+                <i data-lucide="shield-check" class="text-white"></i>
             </div>
-            <span class="fw-800 h5 mb-0 text-white letter-spacing-tight">ESPACE-ADMINISTRATEUR</span>
+            <span class="fw-800 h5 mb-0 text-white letter-spacing-tight">ESPACE-ADMIN</span>
         </div>
 
         <nav>
             <a href="{{ route('admin.dashboard') }}"
                 class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                <i data-lucide="layout-grid" size="20"></i> Dashboard
+                <i data-lucide="layout-grid"></i> Dashboard
             </a>
+
             <div class="nav-item">
-                <a class="nav-link {{ request()->routeIs('admin.dossiers.*') ? 'active' : '' }}"
+                <a class="nav-link {{ request()->routeIs('admin.dossiers.*') || request()->routeIs('admin.inscriptions') ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#menuDossiers" role="button"
-                    aria-expanded="{{ request()->routeIs('admin.dossiers.*') ? 'true' : 'false' }}">
-                    <i data-lucide="user-plus" size="20"></i>
+                    aria-expanded="{{ request()->routeIs('admin.dossiers.*') || request()->routeIs('admin.inscriptions') ? 'true' : 'false' }}">
+                    <i data-lucide="user-plus"></i>
                     <span>Inscriptions</span>
-                    <i data-lucide="chevron-down" size="14" class="ms-auto"></i>
+                    <i data-lucide="chevron-down" class="ms-auto"></i>
                 </a>
 
-                <div class="collapse {{ request()->routeIs('admin.dossiers.*') ? 'show' : '' }} ps-3" id="menuDossiers">
+                <div class="collapse {{ request()->routeIs('admin.dossiers.*') || request()->routeIs('admin.inscriptions') ? 'show' : '' }} ps-3"
+                    id="menuDossiers">
                     <a href="{{ route('admin.inscriptions') }}"
-                        class="nav-link {{ request()->routeIs('admin.inscriptions') ? 'active' : '' }}">
-                        <i data-lucide="user-plus" size="20"></i> Inscriptions
+                        class="nav-link py-2 {{ request()->routeIs('admin.inscriptions') ? 'text-white fw-bold' : '' }}"
+                        style="font-size: 0.85rem;">
+                        <i data-lucide="user-plus"></i> Nouvelle Inscription
                     </a>
                     <a href="{{ route('admin.dossiers.tous') }}"
-                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.tous') ? 'text-white fw-bold' : 'small' }}"
+                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.tous') ? 'text-white fw-bold' : '' }}"
                         style="font-size: 0.85rem;">
-                        <i data-lucide="files" size="16"></i> Tous les dossiers
+                        <i data-lucide="files"></i> Tous les dossiers
                     </a>
                     <a href="{{ route('admin.dossiers.attente') }}"
-                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.attente') ? 'text-white fw-bold' : 'small' }}"
+                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.attente') ? 'text-white fw-bold' : '' }}"
                         style="font-size: 0.85rem;">
-                        <i data-lucide="clock" size="16"></i> En attente
+                        <i data-lucide="clock"></i> En attente
                     </a>
                     <a href="{{ route('admin.dossiers.acceptes') }}"
-                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.acceptes') ? 'text-white fw-bold' : 'small' }}"
+                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.acceptes') ? 'text-white fw-bold' : '' }}"
                         style="font-size: 0.85rem;">
-                        <i data-lucide="check-circle" size="16"></i> Acceptés
+                        <i data-lucide="check-circle"></i> Acceptés
                     </a>
                     <a href="{{ route('admin.dossiers.refuses') }}"
-                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.refuses') ? 'text-white fw-bold' : 'small' }}"
+                        class="nav-link py-2 {{ request()->routeIs('admin.dossiers.refuses') ? 'text-white fw-bold' : '' }}"
                         style="font-size: 0.85rem;">
-                        <i data-lucide="x-circle" size="16"></i> Refusés
+                        <i data-lucide="x-circle"></i> Refusés
                     </a>
                 </div>
             </div>
+
             <a href="{{ route('admin.rapports') }}"
                 class="nav-link {{ request()->routeIs('admin.rapports') ? 'active' : '' }}">
-                <i data-lucide="file-check-2" size="20"></i> Rapports
+                <i data-lucide="file-check-2"></i> Rapports
             </a>
             <a href="{{ route('admin.presences') }}"
                 class="nav-link {{ request()->routeIs('admin.presences') ? 'active' : '' }}">
-                <i data-lucide="calendar-days" size="20"></i> Présences
+                <i data-lucide="calendar-days"></i> Présences
             </a>
             <a href="{{ route('admin.scores') }}"
                 class="nav-link {{ request()->routeIs('admin.scores') ? 'active' : '' }}">
-                <i data-lucide="bar-chart-3" size="20"></i> QCM Scores
+                <i data-lucide="bar-chart-3"></i> QCM Scores
             </a>
-            <a class="nav-link {{ request()->routeIs('admin.archive') ? 'active' : '' }}"
-                href="{{ route('admin.archive') }}">
+            <a href="{{ route('admin.archive') }}"
+                class="nav-link {{ request()->routeIs('admin.archive') ? 'active' : '' }}">
                 <i data-lucide="archive"></i> Archive
             </a>
         </nav>
@@ -431,9 +405,9 @@
         <div style="position: absolute; bottom: 30px; width: calc(100% - 40px);">
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button class="btn btn-danger w-100 rounded-4 border-secondary text-muted py-2 border-opacity-25"
+                <button type="submit" class="btn btn-outline-danger w-100 rounded-4 py-2 fw-semibold"
                     style="font-size: 0.9rem;">
-                    <i data-lucide="log-out" size="18" class="me-2"></i> Déconnexion
+                    <i data-lucide="log-out" class="me-2"></i> Déconnexion
                 </button>
             </form>
         </div>
@@ -443,22 +417,83 @@
         <div class="topbar">
             <div class="d-flex align-items-center gap-3">
                 <button class="hamburger-custom d-lg-none" id="hambBtn">
-                    <i data-lucide="menu" size="20"></i>
+                    <i data-lucide="menu"></i>
                 </button>
                 <h5 class="fw-bold mb-0 d-none d-md-block welcome-text">
                     <i class="bi bi-person-circle me-2 text-primary"></i>
                     Bienvenue, <span class="user-name">{{ Auth::user()->name ?? 'Admin' }}</span>
-                    <span class="waving-hand" style="display: inline-block;">👋</span>
+                    <span class="waving-hand">👋</span>
                 </h5>
             </div>
-            <div class="d-flex gap-3 align-items-center">
-                <div class="text-end d-none d-sm-block">
-                    <div class="small fw-bold text-dark">Espace Admini</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">Accès sécurisé</div>
+
+            <div class="d-flex gap-4 align-items-center">
+                <div class="dropdown" id="notificationDropdown">
+                    <button class="btn position-relative p-2 rounded-circle bg-white border" type="button"
+                        data-bs-toggle="dropdown" aria-expanded="false" style="width: 42px; height: 42px;">
+                        <i data-lucide="bell" class="text-secondary"></i>
+                        <span id="nav-notif-badge"
+                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {{ auth()->user()->unreadNotifications->count() == 0 ? 'd-none' : '' }}"
+                            style="font-size: 0.7rem; padding: 0.35em 0.5em;">
+                            {{ auth()->user()->unreadNotifications->count() }}
+                        </span>
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 mt-2"
+                        style="width: 360px; max-height: 450px; overflow-y: auto; z-index: 1200;">
+                        <div id="notif-header-box"
+                            class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light rounded-top-4">
+                            <h6 class="fw-bold mb-0 text-dark">Notifications</h6>
+                            <button id="mark-all-read"
+                                class="btn btn-link p-0 text-primary fw-semibold small text-decoration-none {{ auth()->user()->unreadNotifications->count() == 0 ? 'd-none' : '' }}"
+                                style="font-size: 0.8rem;">
+                                Tout marquer comme lu
+                            </button>
+                        </div>
+
+                        <div id="notification-list" class="list-group list-group-flush">
+                            @forelse(auth()->user()->unreadNotifications as $notification)
+                                <div class="list-group-item list-group-item-action p-3 border-bottom notification-item position-relative"
+                                    data-id="{{ $notification->id }}" style="cursor: pointer; transition: 0.2s;">
+                                    <div class="d-flex gap-3 align-items-start style-wrapper"
+                                        style="padding-right: 30px;">
+                                        <div
+                                            class="p-2 rounded-3 {{ ($notification->data['type'] ?? '') == 'rapport' ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary' }}">
+                                            <i
+                                                data-lucide="{{ ($notification->data['type'] ?? '') == 'rapport' ? 'file-text' : 'user-plus' }}"></i>
+                                        </div>
+                                        <div class="w-100">
+                                            <p class="mb-1 text-dark small fw-semibold">
+                                                {{ $notification->data['message'] ?? '' }}
+                                            </p>
+                                            <span class="text-muted"
+                                                style="font-size: 0.7rem;">{{ $notification->created_at->diffForHumans() }}</span>
+                                        </div>
+                                    </div>
+                                    <button type="button"
+                                        class="btn btn-link p-2 text-muted btn-delete-notif position-absolute top-50 end-0 translate-middle-y me-2"
+                                        title="Supprimer">
+                                        <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                                    </button>
+                                </div>
+                            @empty
+                                <div class="p-4 text-center text-muted" id="no-notifications">
+                                    <i data-lucide="bell-off" class="mb-2 text-opacity-50"></i>
+                                    <p class="mb-0 small">Aucune nouvelle notification</p>
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
                 </div>
-                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm"
-                    style="width: 45px; height: 45px;">
-                    A
+
+                <div class="d-flex gap-3 align-items-center">
+                    <div class="text-end d-none d-sm-block">
+                        <div class="small fw-bold text-dark">Espace Administrateur</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">Accès sécurisé</div>
+                    </div>
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm"
+                        style="width: 45px; height: 45px;">
+                        A
+                    </div>
                 </div>
             </div>
         </div>
@@ -468,168 +503,222 @@
         </div>
     </div>
 
-    <div class="overlay" id="overlay"
-        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:1050;">
-    </div>
+    <div class="overlay" id="overlay"></div>
 
     <script>
-        lucide.createIcons();
-        const hambBtn = document.getElementById('hambBtn');
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('overlay');
+        document.addEventListener("DOMContentLoaded", function() {
 
-        hambBtn.onclick = () => {
-            sidebar.classList.add('show');
-            overlay.style.display = 'block';
-        }
-        overlay.onclick = () => {
-            sidebar.classList.remove('show');
-            overlay.style.display = 'none';
-        }
-    </script>
+            // 1. Configuration globale de jQuery pour AJAX
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                }
+            });
 
-    <script>
-        $(document).on('click', '.ajax-pagination a', function(e) {
-            e.preventDefault();
+            // 2. Initialisation des icônes Lucide au chargement initial
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
 
-            let url = $(this).attr('href');
-            let target = $(this).closest('.ajax-section').find('.ajax-table');
+            // 3. Menu Mobile Toggle
+            const hambBtn = document.getElementById('hambBtn');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
 
-            $.ajax({
-                url: url,
-                type: "GET",
-                success: function(data) {
+            if (hambBtn) {
+                hambBtn.onclick = () => {
+                    sidebar.classList.add('show');
+                    overlay.classList.add('show');
+                }
+            }
+            if (overlay) {
+                overlay.onclick = () => {
+                    sidebar.classList.remove('show');
+                    overlay.classList.remove('show');
+                }
+            }
 
-                    let newContent = $(data).find(target).html();
-                    target.html(newContent);
+            // 4. Pagination AJAX
+            $(document).on('click', '.ajax-pagination a', function(e) {
+                e.preventDefault();
+                let url = $(this).attr('href');
+                let target = $(this).closest('.ajax-section').find('.ajax-table');
 
-                    // recharge les icônes si besoin
+                $.ajax({
+                    url: url,
+                    type: "GET",
+                    success: function(data) {
+                        let newContent = $(data).find(target).html();
+                        target.html(newContent);
+                        if (typeof lucide !== 'undefined') {
+                            lucide.createIcons();
+                        }
+                    }
+                });
+            });
+
+            // 5. Modales SweetAlert2 pour Suppressions et Restaurations
+            $(document).on('click', '.delete-btn, .btn-confirm-delete', function(e) {
+                e.preventDefault();
+                let form = $(this).closest('form');
+                let isStagiaire = $(this).hasClass('btn-confirm-delete') && $(this).text().includes(
+                    'stagiaire');
+
+                Swal.fire({
+                    title: isStagiaire ? "Supprimer ce stagiaire ?" : "Supprimer cet élément ?",
+                    text: isStagiaire ? "Cette action va archiver le stagiaire." :
+                        "Cette action déplacera l'élément vers l'archive !",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#dc3545",
+                    cancelButtonColor: "#6c757d",
+                    confirmButtonText: "Oui, supprimer",
+                    cancelButtonText: "Annuler",
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+
+            $(document).on('click', '.btn-confirm-restore', function(e) {
+                e.preventDefault();
+                let form = $(this).closest('form');
+
+                Swal.fire({
+                    title: "Restaurer cet élément ?",
+                    text: "Il sera remis dans la liste active.",
+                    icon: "question",
+                    showCancelButton: true,
+                    confirmButtonColor: "#198754",
+                    cancelButtonColor: "#6c757d",
+                    confirmButtonText: "Oui, restaurer",
+                    cancelButtonText: "Annuler"
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+
+            // 6. Gestion Asynchrone des Notifications Admin (Correction Définitive)
+            $(document).on('click', '.notification-item', function(e) {
+                // Si la cible réelle du clic est le bouton poubelle, on bloque tout ici
+                if ($(e.target).closest('.btn-delete-notif').length) {
+                    return;
+                }
+
+                let item = $(this);
+                let notifId = item.data('id');
+
+                $.ajax({
+                    url: `/admin/notifications/${notifId}/mark-as-read`,
+                    type: 'POST',
+                    success: function(response) {
+                        item.fadeOut(300, function() {
+                            item.remove();
+                            updateBadgeCount();
+                        });
+                    }
+                });
+            });
+
+            // Événement dédié exclusif pour le bouton Poubelle
+            $(document).on('click', '.btn-delete-notif', function(e) {
+                e.preventDefault();
+                e.stopPropagation(); // Coupe court à la propagation vers le parent .notification-item
+
+                let item = $(this).closest('.notification-item');
+                let notifId = item.data('id');
+
+                $.ajax({
+                    url: `/admin/notifications/${notifId}/mark-as-read`,
+                    type: 'POST',
+                    success: function(response) {
+                        item.fadeOut(300, function() {
+                            item.remove();
+                            updateBadgeCount();
+                        });
+                    },
+                    error: function(xhr) {
+                        console.error("Erreur lors de la suppression de la notification", xhr);
+                    }
+                });
+            });
+
+            $('#mark-all-read').on('click', function(e) {
+                e.preventDefault();
+                $.ajax({
+                    url: '/admin/notifications/mark-all-read',
+                    type: 'POST',
+                    success: function(response) {
+                        $('.notification-item').remove();
+                        updateBadgeCount();
+                    }
+                });
+            });
+
+            function updateBadgeCount() {
+                let count = $('.notification-item').length;
+                let badge = $('#nav-notif-badge');
+
+                if (count > 0) {
+                    badge.text(count).removeClass('d-none');
+                    $('#mark-all-read').removeClass('d-none');
+                } else {
+                    badge.addClass('d-none');
+                    $('#mark-all-read').addClass('d-none');
+                    $('#notification-list').html(`
+                        <div class="p-4 text-center text-muted" id="no-notifications">
+                            <i data-lucide="bell-off" class="mb-2"></i>
+                            <p class="mb-0 small">Aucune nouvelle notification</p>
+                        </div>
+                    `);
                     if (typeof lucide !== 'undefined') {
                         lucide.createIcons();
                     }
                 }
-            });
+            }
+
+            // 7. Temps réel avec Laravel Echo
+            if (typeof Echo !== 'undefined') {
+                Echo.private('App.Models.User.' + '{{ auth()->id() }}')
+                    .notification((notification) => {
+                        $('#no-notifications').remove();
+
+                        let icon = notification.type === 'rapport' ? 'file-text' : 'user-plus';
+                        let iconClass = notification.type === 'rapport' ? 'bg-info-subtle text-info' :
+                            'bg-primary-subtle text-primary';
+
+                        let newNotifHtml = `
+                            <div class="list-group-item list-group-item-action p-3 border-bottom notification-item position-relative" data-id="${notification.id}" style="display:none; cursor: pointer;">
+                                <div class="d-flex gap-3 align-items-start style-wrapper" style="padding-right: 30px;">
+                                    <div class="p-2 rounded-3 ${iconClass}">
+                                        <i data-lucide="${icon}"></i>
+                                    </div>
+                                    <div class="w-100">
+                                        <p class="mb-1 text-dark small fw-semibold">${notification.message}</p>
+                                        <span class="text-muted" style="font-size: 0.7rem;">À l'instant</span>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-link p-2 text-muted btn-delete-notif position-absolute top-50 end-0 translate-middle-y me-2" title="Supprimer">
+                                    <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                                </button>
+                            </div>
+                        `;
+
+                        $('#notification-list').prepend(newNotifHtml);
+                        $('.notification-item').first().fadeIn(300);
+
+                        if (typeof lucide !== 'undefined') {
+                            lucide.createIcons();
+                        }
+                        updateBadgeCount();
+                    });
+            }
         });
     </script>
-
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-
-            document.querySelectorAll('.delete-btn').forEach(button => {
-
-                button.addEventListener('click', function() {
-
-                    let form = this.closest('form');
-
-                    Swal.fire({
-                        title: "Supprimer ce rapport ?",
-                        text: "Déplacer dans archive!",
-                        icon: "warning",
-                        showCancelButton: true,
-                        confirmButtonColor: "#dc3545",
-                        cancelButtonColor: "#6c757d",
-                        confirmButtonText: "Oui, supprimer",
-                        cancelButtonText: "Annuler",
-                        reverseButtons: true
-                    }).then((result) => {
-
-                        if (result.isConfirmed) {
-                            form.submit();
-                        }
-
-                    });
-
-                });
-
-            });
-
-        });
-
-        document.addEventListener("DOMContentLoaded", function() {
-
-            // 🔥 DELETE + ACTION DANGEREUSE
-            document.querySelectorAll('.btn-confirm-delete').forEach(btn => {
-                btn.addEventListener('click', function(e) {
-                    e.preventDefault();
-
-                    let form = this.closest("form");
-
-                    Swal.fire({
-                        title: "Confirmer la suppression ?",
-                        text: "Cette action est irréversible !",
-                        icon: "warning",
-                        showCancelButton: true,
-                        confirmButtonColor: "#dc3545",
-                        cancelButtonColor: "#6c757d",
-                        confirmButtonText: "Oui, supprimer",
-                        cancelButtonText: "Annuler"
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            form.submit();
-                        }
-                    });
-                });
-            });
-
-            // 🔄 RESTORE
-            document.querySelectorAll('.btn-confirm-restore').forEach(btn => {
-                btn.addEventListener('click', function(e) {
-                    e.preventDefault();
-
-                    let form = this.closest("form");
-
-                    Swal.fire({
-                        title: "Restaurer cet élément ?",
-                        text: "Il sera remis dans la liste active.",
-                        icon: "question",
-                        showCancelButton: true,
-                        confirmButtonColor: "#198754",
-                        cancelButtonColor: "#6c757d",
-                        confirmButtonText: "Oui, restaurer",
-                        cancelButtonText: "Annuler"
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            form.submit();
-                        }
-                    });
-                });
-            });
-
-        });
-    </script>
-
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-
-            document.querySelectorAll('.btn-confirm-delete').forEach(button => {
-                button.addEventListener('click', function(e) {
-                    e.preventDefault();
-
-                    let form = this.closest("form");
-
-                    Swal.fire({
-                        title: "Supprimer ce stagiaire ?",
-                        text: "Archiver le stagiaire !",
-                        icon: "warning",
-                        showCancelButton: true,
-                        confirmButtonColor: "#dc3545",
-                        cancelButtonColor: "#6c757d",
-                        confirmButtonText: "Oui, supprimer",
-                        cancelButtonText: "Annuler"
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            form.submit();
-                        }
-                    });
-
-                });
-            });
-
-        });
-    </script>
-
-
-
     @stack('scripts')
 </body>
 

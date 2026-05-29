@@ -39,7 +39,6 @@
         </div>
 
         {{-- TABS MODERNES --}}
-        {{-- TABS MODERNES --}}
         <div class="bg-white p-2 rounded-4 shadow-sm mb-4 d-inline-flex border">
             <ul class="nav nav-pills gap-2" id="archiveTabs" role="tablist">
                 <li class="nav-item" role="presentation">
@@ -177,60 +176,129 @@
             </div>
 
             {{-- 📍 ARCHIVES PRESENCES --}}
-            <!-- 1. Ajout de "show active" pour forcer l'affichage si c'est l'onglet par défaut -->
             <div class="tab-pane fade show active" id="presences">
-                <div class="row g-2">
+                <div class="row g-3">
                     @forelse ($presences as $p)
-                        <div class="col-md-4">
+                        @php
+                            // Centralisation des données stagiaire avec la sécurité du Eager Loading
+                            $stagiaire = $p->user?->stagiaire;
+                            $isUserTrashed = $p->user?->trashed();
+
+                            // Formater proprement les heures si elles existent (géré idéalement par le cast du modèle)
+                            $arrivee = $p->heure_arrivee
+                                ? ($p->heure_arrivee instanceof \Carbon\Carbon
+                                    ? $p->heure_arrivee
+                                    : \Carbon\Carbon::parse($p->heure_arrivee))
+                                : null;
+                            $depart = $p->heure_depart
+                                ? ($p->heure_depart instanceof \Carbon\Carbon
+                                    ? $p->heure_depart
+                                    : \Carbon\Carbon::parse($p->heure_depart))
+                                : null;
+                            $datePresence = $p->date
+                                ? ($p->date instanceof \Carbon\Carbon
+                                    ? $p->date
+                                    : \Carbon\Carbon::parse($p->date))
+                                : null;
+                        @endphp
+
+                        <div class="col-md-6 col-lg-4">
                             <div
-                                class="p-3 bg-white border rounded-4 d-flex justify-content-between align-items-center shadow-sm">
-                                <div class="d-flex align-items-center gap-2">
-                                    {{-- Icône --}}
-                                    <div class="p-2 bg-primary bg-opacity-10 text-primary rounded-3">
-                                        <!-- Remplacement par une icône Bootstrap si Lucide ne charge pas -->
-                                        <i class="bi bi-clock"></i>
+                                class="p-3 bg-white border rounded-4 d-flex flex-column justify-content-between h-100 shadow-sm position-relative">
+
+                                {{-- En-tête de la carte : Infos Stagiaire & Date --}}
+                                <div class="d-flex align-items-start gap-3 mb-3">
+                                    <div class="p-2 bg-primary bg-opacity-10 text-primary rounded-3 flex-shrink-0">
+                                        <i class="bi bi-calendar3 fs-5"></i>
                                     </div>
 
-                                    <div class="d-flex flex-column">
-                                        {{-- Date --}}
-                                        <span class="fw-bold">
-                                            {{ $p->date ? \Carbon\Carbon::parse($p->date)->format('d M Y') : 'Date inconnue' }}
+                                    <div class="d-flex flex-column min-w-0">
+                                        {{-- Date de la présence --}}
+                                        <span class="fw-bold text-dark">
+                                            {{ $datePresence ? $datePresence->translatedFormat('d M Y') : 'Date inconnue' }}
                                         </span>
 
-                                        {{-- Nom du stagiaire avec double sécurité --}}
-                                        <small class="text-muted text-capitalize">
-                                            @if ($p->user && $p->user->stagiaire)
-                                                {{ $p->user->stagiaire->prenom }} {{ $p->user->stagiaire->nom }}
+                                        {{-- Nom du stagiaire --}}
+                                        <small class="text-muted text-truncate text-capitalize">
+                                            @if ($stagiaire)
+                                                {{ $stagiaire->prenom }} {{ $stagiaire->nom }}
                                             @elseif($p->user)
                                                 {{ $p->user->name }}
                                             @else
-                                                <span class="text-danger">Utilisateur supprimé</span>
+                                                <span class="text-danger fw-medium">Compte introuvable</span>
                                             @endif
                                         </small>
 
-                                        {{-- Heure de pointage --}}
-                                        @if ($p->created_at)
-                                            <span style="font-size: 10px;" class="text-info">
-                                                Pointé à {{ \Carbon\Carbon::parse($p->created_at)->format('H:i') }}
+                                        {{-- Badge Archivé si le compte est désactivé/supprimé --}}
+                                        @if ($isUserTrashed)
+                                            <span
+                                                class="badge bg-secondary bg-opacity-10 text-secondary align-self-start mt-1"
+                                                style="font-size: 10px;">
+                                                Stagiaire Archivé
                                             </span>
                                         @endif
                                     </div>
                                 </div>
 
-                                <span class="badge bg-light text-primary border">Historique</span>
+                                {{-- Corps de la carte : Heures de pointage réelles --}}
+                                <div class="bg-light p-2 rounded-3 d-flex justify-content-around text-center mb-3">
+                                    <div>
+                                        <small class="text-muted d-block" style="font-size: 11px;">Arrivée</small>
+                                        <span class="fw-semibold small text-dark">
+                                            {{ $arrivee ? $arrivee->format('H:i') : '--:--' }}
+                                        </span>
+                                    </div>
+                                    <div class="border-start opacity-50"></div>
+                                    <div>
+                                        <small class="text-muted d-block" style="font-size: 11px;">Départ</small>
+                                        <span class="fw-semibold small text-dark">
+                                            {{ $depart ? $depart->format('H:i') : '--:--' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {{-- Pied de la carte : Statut final du jour --}}
+                                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                                    <span class="text-muted" style="font-size: 11px;">
+                                        @if ($p->created_at)
+                                            Enregistré à {{ \Carbon\Carbon::parse($p->created_at)->format('H:i') }}
+                                        @endif
+                                    </span>
+
+                                    {{-- Évaluation du statut (Retard / À l'heure / Absent) --}}
+                                    @if ($arrivee)
+                                        @if ($arrivee->format('H:i') <= '09:00')
+                                            <span
+                                                class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1 small">
+                                                À l'heure
+                                            </span>
+                                        @else
+                                            <span
+                                                class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-2 py-1 small">
+                                                En retard
+                                            </span>
+                                        @endif
+                                    @else
+                                        <span
+                                            class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2 py-1 small">
+                                            Absent
+                                        </span>
+                                    @endif
+                                </div>
+
                             </div>
                         </div>
                     @empty
                         {{-- Section si vide : visible et claire --}}
                         <div class="col-12 text-center p-5 bg-light rounded-4 border border-dashed">
                             <i class="bi bi-folder2-open fs-1 text-muted"></i>
-                            <p class="mt-2 text-muted">Aucun historique de présence disponible.</p>
+                            <p class="mt-2 text-muted mb-0">Aucun historique de présence disponible dans les archives.</p>
                         </div>
                     @endforelse
 
-                    {{-- Pagination --}}
+                    {{-- Pagination globale --}}
                     @if ($presences->hasPages())
-                        <div class="mt-4">
+                        <div class="col-12 d-flex justify-content-center mt-4">
                             {{ $presences->links() }}
                         </div>
                     @endif

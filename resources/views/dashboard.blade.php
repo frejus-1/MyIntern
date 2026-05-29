@@ -192,6 +192,123 @@
             align-items: center;
             justify-content: center;
         }
+
+        .top-header {
+            background: rgba(255, 255, 255, 0.85) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+        }
+
+        .btn-hover-effect {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-hover-effect:hover {
+            transform: translateY(-1px);
+            background-color: #f1f5f9 !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .user-pill {
+            border: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        .user-pill:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .dropdown-animate {
+            animation: fadeInDropdown 0.2s ease-out;
+        }
+
+        @keyframes fadeInDropdown {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+
+
+        /* Styles pour rendre le rond de l'avatar interactif */
+        .avatar-upload-container {
+            position: relative;
+            width: 85px;
+            height: 85px;
+            margin: 0 auto 1rem auto;
+        }
+
+        .avatar-preview-wrapper {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        /* Le petit badge appareil photo */
+        .avatar-edit-badge {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 26px;
+            height: 26px;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #0d6efd;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            opacity: 0;
+            transform: scale(0.7);
+            transition: all 0.2s ease;
+            z-index: 5;
+        }
+
+        /* Animations déclenchées uniquement lors du clic sur Modifier */
+        .edit-mode-active .avatar-edit-badge {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .edit-mode-active .avatar-preview-wrapper {
+            cursor: pointer;
+            filter: brightness(0.85);
+        }
+
+        .edit-mode-active .avatar-preview-wrapper:hover {
+            filter: brightness(0.75);
+        }
     </style>
 </head>
 
@@ -234,46 +351,149 @@
     </aside>
 
     <main class="main-content">
-        <header class="top-header">
+        <!-- Application des coins arrondis (rounded-4), de bordures complètes et de marges pour un effet "carte flottante" -->
+        <header
+            class="top-header w-100 border rounded-4 px-4 py-2 d-flex justify-content-between align-items-center shadow-sm my-2"
+            style="height: 70px;">
+
+            {{-- PARTIE GAUCHE : Menu Mobile & Titre --}}
             <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="menuToggle">
+                <button class="btn btn-light d-lg-none border rounded-3" id="menuToggle">
                     <i data-lucide="menu" class="text-primary"></i>
                 </button>
-                <h3 class="fw-bold mb-0">Espace Stagiaire</h3>
+                <h3 class="fw-bold mb-0 text-dark">Espace Stagiaire</h3>
             </div>
 
-            <div class="dropdown user-dropdown">
-                <button class="btn btn-user shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
-                        style="width: 32px; height: 32px; font-size: 0.8rem; font-weight: 700;">
-                        {{ substr(Auth::user()->stagiaire->prenom, 0, 1) }}
-                    </div>
-                    <span class="fw-bold">{{ Auth::user()->stagiaire->prenom }}</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2">
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center gap-2 py-2 rounded-3" href="#"
-                            data-bs-toggle="modal" data-bs-target="#profileModal">
-                            <i data-lucide="user-cog" size="18" class="text-primary"></i> Mon Profil
-                        </a>
-                    </li>
-                    <li>
-                        <hr class="dropdown-divider">
-                    </li>
-                    <li>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button
-                                class="dropdown-item text-danger d-flex align-items-center gap-2 py-2 border-0 bg-transparent w-100"
-                                type="submit">
-                                <i data-lucide="log-out" size="18"></i> Déconnexion
-                            </button>
-                        </form>
-                    </li>
-                </ul>
+            {{-- PARTIE DROITE : Actions groupées --}}
+            <div class="d-flex align-items-center gap-3">
+
+                {{-- ============================================================
+             SYSTÈME DE NOTIFICATIONS (ICONE CLOCHE)
+        ============================================================ --}}
+                @php
+                    $notifications = auth()->user()->notifications()->whereNull('read_at')->latest()->get();
+                @endphp
+
+                <div class="dropdown" id="notificationDropdown">
+                    <button
+                        class="btn btn-white border rounded-circle position-relative p-0 d-flex align-items-center justify-content-center btn-hover-effect"
+                        type="button" data-bs-toggle="dropdown" aria-expanded="false" id="bellButton"
+                        style="width: 42px; height: 42px; background: #fff;">
+                        <i data-lucide="bell" size="20" class="text-muted"></i>
+                        @if ($notifications->count() > 0)
+                            <span
+                                class="position-absolute top-0 start-100 translate-middle badge rounded-circle bg-danger p-1 d-flex align-items-center justify-content-center"
+                                id="notificationBadge"
+                                style="width: 18px; height: 18px; font-size: 0.65rem; margin-top: 4px; margin-left: -4px;">
+                                {{ $notifications->count() }}
+                            </span>
+                        @endif
+                    </button>
+
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2 mt-2 rounded-4 dropdown-animate custom-scrollbar"
+                        style="width: 340px; max-height: 420px; overflow-y: auto; background: #ffffff;">
+
+                        <div class="px-3 py-2.5 mb-1 d-flex justify-content-between align-items-center border-bottom">
+                            <span class="fw-bold text-dark" style="font-size: 0.95rem;">Notifications</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2.5 py-1"
+                                id="textBadgeCount" style="font-size: 0.75rem; font-weight: 600;">
+                                {{ $notifications->count() }} nouvelle(s)
+                            </span>
+                        </div>
+
+                        <div id="notificationList">
+                            @forelse($notifications as $notif)
+                                <li class="p-2.5 border-bottom rounded-3 my-1 notification-item position-relative"
+                                    style="background-color: #f8fafc; cursor: pointer; transition: background 0.2s;"
+                                    data-id="{{ $notif->id }}" onmouseover="this.style.backgroundColor='#f1f5f9'"
+                                    onmouseout="this.style.backgroundColor='#f8fafc'">
+
+                                    <div class="d-flex gap-2.5" style="padding-right: 22px;">
+                                        <div class="p-2 rounded-circle d-flex align-items-center justify-content-center align-self-start {{ $notif->data['statut'] === 'valide' ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-warning' }}"
+                                            style="width: 34px; height: 34px; flex-shrink: 0;">
+                                            <i data-lucide="{{ $notif->data['statut'] === 'valide' ? 'check' : 'refresh-cw' }}"
+                                                size="15"></i>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <p class="small fw-semibold mb-0 text-dark"
+                                                style="line-height: 1.3; font-size: 0.85rem;">
+                                                {{ $notif->data['title'] ?? ($notif->data['message'] ?? 'Notification') }}
+                                            </p>
+                                            <p class="text-muted mb-1 mt-0.5"
+                                                style="font-size: 0.78rem; line-height: 1.3;">
+                                                {{ $notif->data['feedback'] }}
+                                            </p>
+                                            <span class="text-muted d-block"
+                                                style="font-size: 0.68rem; font-weight: 500;">
+                                                {{ $notif->created_at->diffForHumans() }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <span
+                                        class="position-absolute text-muted opacity-25 delete-notif-btn d-flex align-items-center justify-content-center rounded-circle p-1"
+                                        style="right: 8px; top: 12px; cursor: pointer; z-index: 10; width: 22px; height: 22px; transition: all 0.2s;"
+                                        onmouseover="this.style.opacity='1'; this.style.backgroundColor='#e2e8f0';"
+                                        onmouseout="this.style.opacity='0.25'; this.style.backgroundColor='transparent';">
+                                        <i data-lucide="x" size="12"></i>
+                                    </span>
+                                </li>
+                            @empty
+                                <div class="text-center py-5 text-muted small" id="emptyNotificationMessage">
+                                    <i data-lucide="bell-off" class="d-block mx-auto mb-2 text-muted opacity-50"
+                                        size="24"></i>
+                                    <p class="mb-0 fw-medium">Aucune nouvelle notification</p>
+                                </div>
+                            @endforelse
+                        </div>
+                    </ul>
+                </div>
+
+                {{-- ============================================================
+             MENU DÉROULANT UTILISATEUR
+        ============================================================ --}}
+                <div class="dropdown user-dropdown">
+                    <button
+                        class="btn user-pill dropdown-toggle d-flex align-items-center gap-2 p-1 pe-3 rounded-pill shadow-sm"
+                        type="button" data-bs-toggle="dropdown" aria-expanded="false" style="height: 42px;">
+                        <div class="bg-gradient bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm"
+                            style="width: 34px; height: 34px; font-size: 0.85rem; font-weight: 800; background: linear-gradient(135deg, #0d6efd, #0a58ca);">
+                            {{ strtoupper(substr(Auth::user()->stagiaire->prenom, 0, 1)) }}
+                        </div>
+                        <span class="fw-bold text-dark small d-none d-sm-inline"
+                            style="font-size: 0.82rem;">{{ Auth::user()->stagiaire->prenom }}</span>
+                    </button>
+
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-1.5 mt-2 rounded-4 dropdown-animate"
+                        style="min-width: 200px;">
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2.5 py-2 rounded-3 text-secondary"
+                                href="#" data-bs-toggle="modal" data-bs-target="#profileModal">
+                                <i data-lucide="user-cog" size="16" class="text-primary"></i>
+                                <span class="small fw-semibold text-dark">Mon Profil</span>
+                            </a>
+                        </li>
+                        <li>
+                            <hr class="dropdown-divider my-1 opacity-25">
+                        </li>
+                        <li>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button
+                                    class="dropdown-item text-danger d-flex align-items-center gap-2.5 py-2 rounded-3 border-0 bg-transparent w-100"
+                                    type="submit">
+                                    <i data-lucide="log-out" size="16"></i>
+                                    <span class="small fw-semibold">Déconnexion</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
             </div>
         </header>
 
+        <div style="height: 70px;"></div>
         @php
             $dossierAccepte = $dossier && $dossier->statut === 'accepte';
         @endphp
@@ -281,10 +501,10 @@
         <div class="row g-4">
 
             {{-- ============================================================
-                 BANNIÈRE STATUT DOSSIER — toujours visible
+                 BANNIÈRE STATUT DOSSIER & QCM — Gestion des flux
             ============================================================ --}}
             @if (!$dossier)
-                {{-- CAS 1 : Pas de dossier --}}
+                {{-- CAS 1 : Pas de dossier déposé --}}
                 <div class="col-12">
                     <div class="card-custom d-flex align-items-center justify-content-between gap-3 flex-wrap"
                         style="border-left: 4px solid #6366f1;">
@@ -293,8 +513,8 @@
                                 <i data-lucide="folder-open" class="text-primary" size="28"></i>
                             </div>
                             <div>
-                                <h6 class="fw-bold mb-1">Déposez votre dossier pour accéder à toutes les fonctionnalités
-                                </h6>
+                                <h6 class="fw-bold mb-1">Déposez votre dossier pour accéder à toutes les
+                                    fonctionnalités</h6>
                                 <p class="text-muted small mb-0">Présence et rapports seront disponibles après
                                     validation de votre dossier.</p>
                             </div>
@@ -305,29 +525,8 @@
                         </button>
                     </div>
                 </div>
-            @elseif($dossier->statut === 'en_attente')
-                {{-- CAS 2 : Dossier envoyé, en attente de l'Admin --}}
-                <div class="col-12">
-                    <div class="card-custom d-flex align-items-center justify-content-between gap-3 flex-wrap"
-                        style="border-left: 4px solid #f59e0b;">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-warning bg-opacity-10 p-3 rounded-3">
-                                <i data-lucide="clock" class="text-warning" size="28"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-1">Dossier en cours d'examen</h6>
-                                <p class="text-muted small mb-0">Votre dossier a bien été reçu. Vous serez notifié
-                                    après validation.</p>
-                            </div>
-                        </div>
-                        <button type="button" class="btn btn-outline-warning text-nowrap" data-bs-toggle="modal"
-                            data-bs-target="#dossierMod">
-                            <i class="bi bi-eye me-2"></i> Voir mon dossier
-                        </button>
-                    </div>
-                </div>
             @elseif($dossier->statut === 'rejete')
-                {{-- CAS 3 : Dossier refusé --}}
+                {{-- CAS 2 : Dossier refusé/rejeté par l'admin --}}
                 <div class="col-12">
                     <div class="card-custom d-flex align-items-center justify-content-between gap-3 flex-wrap"
                         style="border-left: 4px solid #ef4444;">
@@ -347,9 +546,29 @@
                         </button>
                     </div>
                 </div>
-
-                {{-- CAS 4 : DOSSIER ACCEPTÉ MAIS STAGIAIRE NON ACTIF (L'étape qui te manquait) --}}
-            @elseif($dossier->statut === 'accepte' && optional(Auth::user()->stagiaire)->statut !== 'actif')
+            @elseif($dossier->statut === 'en_attente')
+                {{-- CAS 3 : Dossier envoyé, en attente d'analyse par l'Admin --}}
+                <div class="col-12">
+                    <div class="card-custom d-flex align-items-center justify-content-between gap-3 flex-wrap"
+                        style="border-left: 4px solid #f59e0b;">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-warning bg-opacity-10 p-3 rounded-3">
+                                <i data-lucide="clock" class="text-warning" size="28"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Dossier en cours d'examen</h6>
+                                <p class="text-muted small mb-0">Votre dossier a bien été reçu. Vous serez notifié
+                                    après validation par l'administration.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-warning text-nowrap" data-bs-toggle="modal"
+                            data-bs-target="#dossierModal">
+                            <i class="bi bi-eye me-2"></i> Voir mon dossier
+                        </button>
+                    </div>
+                </div>
+            @elseif($dossier->statut === 'accepte' && optional(Auth::user()->stagiaire)->statut === 'en_attente')
+                {{-- CAS 4 : DOSSIER ACCEPTÉ MAIS STAGIAIRE EN ATTENTE DU QCM --}}
                 <div class="col-12">
                     <div class="card-custom d-flex align-items-center justify-content-between gap-3 flex-wrap"
                         style="border-left: 4px solid #10b981; background-color: #f0fdf4;">
@@ -358,27 +577,32 @@
                                 <i data-lucide="brain" class="text-success" size="28"></i>
                             </div>
                             <div>
-                                <h6 class="fw-bold mb-1">Dossier accepté ! Passez le test de compétences</h6>
-                                <p class="text-muted small mb-0">Félicitations ! Complétez le QCM pour finaliser votre
-                                    intégration.</p>
+                                <h6 class="fw-bold mb-1 text-success">Dossier accepté ! Passez votre test de
+                                    compétences</h6>
+                                <p class="text-muted small mb-0">Félicitations ! Votre dossier est validé. Complétez
+                                    maintenant le QCM pour activer votre accès complet.</p>
                             </div>
                         </div>
-                        <a href="{{ route('qcm.index') }}" class="btn btn-success text-nowrap shadow-sm">
+                        <a href="{{ route('qcm.index') }}"
+                            class="btn btn-success text-nowrap shadow-sm px-4 py-2 rounded-3">
                             <i class="bi bi-play-circle me-2"></i> Passer le QCM
                         </a>
                     </div>
                 </div>
-            @else
-                {{-- CAS 5 : Dossier accepté ET Stagiaire déjà actif --}}
-                <div class="col-12 text-center p-5">
-                    <div class="bg-success bg-opacity-10 p-4 rounded-4">
-                        <i data-lucide="check-circle" class="text-success mb-3" size="48"></i>
-                        <h4 class="fw-bold">Félicitations, vous êtes officiellement stagiaire !</h4>
-                        <p class="text-muted">Toutes vos fonctionnalités de suivi sont désormais activées.</p>
+            @elseif($dossier->statut === 'accepte' && optional(Auth::user()->stagiaire)->statut === 'actif')
+                {{-- CAS 5 : Dossier accepté ET Stagiaire officiellement actif (QCM validé ou forcé par l'admin) --}}
+                <div class="col-12">
+                    <div class="card-custom text-center p-4"
+                        style="border-left: 4px solid #059669; background: white;">
+                        <div class="d-flex align-items-center justify-content-center gap-2 text-success">
+                            <i data-lucide="check-circle" size="24"></i>
+                            <h5 class="fw-bold mb-0">Félicitations, vous êtes officiellement stagiaire actif !</h5>
+                        </div>
+                        <p class="text-muted small mb-0 mt-1">Toutes vos fonctionnalités de suivi (pointage, rapports
+                            journaliers) sont désormais déverrouillées.</p>
                     </div>
                 </div>
             @endif
-
             {{-- ============================================================
                  PRÉSENCE — bloquée si dossier pas accepté
             ============================================================ --}}
@@ -597,13 +821,17 @@
 
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold text-muted small">
-                                        <i class="bi bi-images me-1"></i> Portfolio
+                                        <i class="bi bi-link-45deg me-1"></i> Lien du Portfolio
                                         <span
                                             class="badge bg-secondary bg-opacity-10 text-secondary ms-1 rounded-pill">Optionnel</span>
                                     </label>
-                                    <input type="file" name="portfolio"
-                                        class="form-control border-0 bg-light rounded-4" accept=".pdf,.zip">
-                                    <div class="form-text ps-1">PDF ou ZIP</div>
+                                    <input type="url" name="portfolio"
+                                        class="form-control border-0 bg-light rounded-4 p-3"
+                                        placeholder="Ex: https://behance.net/votre-nom" pattern="https?://.+"
+                                        title="Le lien doit commencer par http:// ou https://"
+                                        value="{{ old('portfolio', $dossier->portfolio ?? '') }}">
+                                    <div class="form-text ps-1">Adresse URL valide commençant par http:// ou https://
+                                    </div>
                                 </div>
 
                                 <div class="col-12">
@@ -681,9 +909,6 @@
         </script>
     @endif
 
-    {{-- ============================================================
-         MODAL PROFIL (inchangé)
-    ============================================================ --}}
     <div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow rounded-4">
@@ -693,16 +918,32 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
 
-                <form id="profileForm">
+                <form id="profileForm" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
 
                     <div class="modal-body p-4 text-center">
                         <div id="profileMessage"></div>
 
-                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm"
-                            style="width: 75px; height: 75px; font-size: 1.6rem; font-weight: 700; border: 3px solid #fff;">
-                            {{ substr(Auth::user()->stagiaire->prenom, 0, 1) }}
+                        {{-- ZONE NOTIFICATION / AVATAR INTERACTIF --}}
+                        <div class="avatar-upload-container" id="avatarContainer">
+                            <input type="file" name="avatar" id="avatarInput" accept="image/*" class="d-none"
+                                disabled>
+
+                            <label for="avatarInput" class="avatar-edit-badge" title="Changer la photo">
+                                <i class="bi bi-camera-fill" style="font-size: 0.8rem;"></i>
+                            </label>
+
+                            <div class="avatar-preview-wrapper bg-primary text-white" id="avatarPreview">
+                                @if (Auth::user()->stagiaire->avatar)
+                                    <img src="{{ asset('storage/' . Auth::user()->stagiaire->avatar) }}"
+                                        class="w-100 h-100 object-fit-cover" id="avatarImg" alt="Profil">
+                                @else
+                                    <span class="fw-bold" style="font-size: 1.6rem;">
+                                        {{ strtoupper(substr(Auth::user()->stagiaire->prenom, 0, 1)) }}
+                                    </span>
+                                @endif
+                            </div>
                         </div>
 
                         <h4 class="fw-bold mb-1">
@@ -765,32 +1006,104 @@
     </div>
 
     <script>
+        // Configuration globale du jeton CSRF pour jQuery
         $.ajaxSetup({
             headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             }
         });
 
-        document.getElementById('editBtn').addEventListener('click', function() {
-            document.querySelectorAll('.profile-input').forEach(input => {
-                input.disabled = false;
-            });
-            this.classList.add('d-none');
-            document.getElementById('saveBtn').classList.remove('d-none');
-        });
+        const editBtn = document.getElementById('editBtn');
+        const avatarContainer = document.getElementById('avatarContainer');
+        const avatarInput = document.getElementById('avatarInput');
+        const avatarPreview = document.getElementById('avatarPreview');
 
+        // 1. Gestion du clic sur le bouton "Modifier"
+        if (editBtn) {
+            editBtn.addEventListener('click', function() {
+                // On active tous les champs du profil
+                document.querySelectorAll('.profile-input').forEach(input => {
+                    input.disabled = false;
+                });
+
+                // On active l'input fichier caché et on anime la zone d'avatar
+                if (avatarInput) avatarInput.disabled = false;
+                if (avatarContainer) avatarContainer.classList.add('edit-mode-active');
+
+                this.classList.add('d-none');
+                document.getElementById('saveBtn').classList.remove('d-none');
+            });
+        }
+
+        // 2. Clic sur le cercle d'avatar déclenche le choix du fichier (uniquement en mode édition)
+        if (avatarPreview) {
+            avatarPreview.addEventListener('click', function() {
+                if (avatarContainer && avatarContainer.classList.contains('edit-mode-active')) {
+                    avatarInput.click();
+                }
+            });
+        }
+
+        // 3. Prévisualisation immédiate à l'écran de la photo choisie
+        if (avatarInput) {
+            avatarInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        avatarPreview.innerHTML =
+                            `<img src="${e.target.result}" class="w-100 h-100 object-fit-cover" id="avatarImg" alt="Profil">`;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // 4. Soumission du formulaire via AJAX
         $('#profileForm').on('submit', function(e) {
             e.preventDefault();
+
+            // ÉTAPE SÉCURITÉ : On s'assure que TOUS les champs sont activés AVANT de créer le FormData
             $('.profile-input').prop('disabled', false);
-            let formData = $(this).serialize();
+            if (avatarInput) avatarInput.disabled = false;
+
+            // On capture toutes les données du formulaire (fichiers inclus)
+            let formData = new FormData(this);
+
+            // On simule le PUT pour Laravel (Requis pour l'envoi de fichiers en AJAX)
+            formData.append('_method', 'PUT');
+
             $.ajax({
                 url: "{{ route('profile.update') }}",
-                type: "POST",
-                data: formData + '&_method=PUT',
+                type: "POST", // Requis pour FormData
+                data: formData,
+                processData: false,
+                contentType: false,
                 beforeSend: function() {
                     $('#saveBtn').html('⏳ Enregistrement...').prop('disabled', true);
+                    $('#profileMessage').html(''); // On nettoie les anciennes alertes
                 },
                 success: function(response) {
+                    // 🔍 INTERCEPTION : Si le niveau a changé, on redirige vers le test
+                    if (response.redirect_to_test && response.redirect_url) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Changement de niveau détecté',
+                            text: 'Préparation du test de niveau, redirection en cours...',
+                            confirmButtonColor: '#6366f1',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+
+                        // Redirection après 1,5 seconde
+                        setTimeout(function() {
+                            window.location.href = response.redirect_url;
+                        }, 1500);
+
+                        return; // On stoppe l'exécution ici pour éviter de reverrouiller les champs inutilement
+                    }
+
+                    // Traitement normal si le niveau n'a pas changé
                     Swal.fire({
                         icon: 'success',
                         title: 'Succès',
@@ -799,25 +1112,45 @@
                         timer: 2000,
                         showConfirmButton: false
                     });
+
+                    // Mise à jour dynamique du nom dans l'interface
                     let prenom = $('input[name="prenom"]').val();
                     let nom = $('input[name="nom"]').val();
                     $('.user-name').text(prenom + ' ' + nom);
+
+                    // Mise à jour dynamique de la miniature si présente
+                    if (response.avatar_url && $('.user-pill img').length) {
+                        $('.user-pill img').attr('src', response.avatar_url);
+                    }
+
+                    // On reverrouille le formulaire
                     $('.profile-input').prop('disabled', true);
+                    if (avatarInput) avatarInput.disabled = true;
+                    if (avatarContainer) avatarContainer.classList.remove('edit-mode-active');
+
                     $('#editBtn').removeClass('d-none');
                     $('#saveBtn').addClass('d-none').html(
                         '<i class="bi bi-check-lg me-2"></i> Enregistrer').prop('disabled', false);
                 },
                 error: function(xhr) {
+                    // En cas d'erreur, on remet les champs en état éditable pour que le stagiaire puisse corriger
+                    $('.profile-input').prop('disabled', false);
+                    if (avatarInput) avatarInput.disabled = false;
+
                     let errors = xhr.responseJSON?.errors;
-                    let errorHtml = '<div class="alert alert-danger rounded-3"><ul>';
+                    let errorHtml = '<div class="alert alert-danger rounded-3"><ul class="mb-0">';
+
                     if (errors) {
                         $.each(errors, function(key, value) {
                             errorHtml += `<li>${value[0]}</li>`;
                         });
                     } else {
-                        errorHtml += `<li>Erreur serveur (voir console)</li>`;
+                        errorHtml +=
+                            `<li>Erreur interne du serveur (Vérifie la console F12 ou Laravel log).</li>`;
+                        console.error(xhr.responseText);
                     }
                     errorHtml += '</ul></div>';
+
                     $('#profileMessage').html(errorHtml);
                     $('#saveBtn').html('<i class="bi bi-check-lg me-2"></i> Enregistrer').prop(
                         'disabled', false);
@@ -826,21 +1159,162 @@
         });
     </script>
 
+    {{-- ============================================================
+         SCRIPT JS POUR GESTION SIDEBAR ET MARQUAGE DES NOTIFICATIONS ASYNC
+    ============================================================ --}}
     <script>
-        lucide.createIcons();
-        const sidebar = document.getElementById('mainSidebar');
-        const overlay = document.getElementById('sidebarOverlay');
-        const menuToggle = document.getElementById('menuToggle');
-        const closeSidebar = document.getElementById('closeSidebar');
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialisation des icônes Lucide
+            lucide.createIcons();
 
-        function toggle() {
-            sidebar.classList.toggle('show');
-            overlay.classList.toggle('show');
-        }
+            // Gestion de la Sidebar Mobile
+            const menuToggle = document.getElementById('menuToggle');
+            const closeSidebar = document.getElementById('closeSidebar');
+            const mainSidebar = document.getElementById('mainSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
 
-        menuToggle.onclick = toggle;
-        closeSidebar.onclick = toggle;
-        overlay.onclick = toggle;
+            if (menuToggle && mainSidebar && sidebarOverlay) {
+                menuToggle.addEventListener('click', function() {
+                    mainSidebar.classList.add('show');
+                    sidebarOverlay.classList.add('show');
+                });
+            }
+
+            if (closeSidebar && mainSidebar && sidebarOverlay) {
+                closeSidebar.addEventListener('click', function() {
+                    mainSidebar.classList.remove('show');
+                    sidebarOverlay.classList.remove('show');
+                });
+                sidebarOverlay.addEventListener('click', function() {
+                    mainSidebar.classList.remove('show');
+                    sidebarOverlay.classList.remove('show');
+                });
+            }
+
+            // Système Interactif des Notifications (Marquage comme lu au clic)
+            const notificationItems = document.querySelectorAll('.notification-item');
+
+            notificationItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const notifId = this.getAttribute('data-id');
+                    const targetItem = this;
+
+                    if (!notifId) return;
+
+                    // Appel AJAX asynchrone vers le serveur Laravel
+                    fetch(`/notifications/${notifId}/read`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector(
+                                    'meta[name="csrf-token"]').getAttribute('content'),
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json'
+                            }
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            // Animation de disparition douce de la notification lue
+                            targetItem.style.transition =
+                                'opacity 0.3s ease, transform 0.3s ease';
+                            targetItem.style.opacity = '0';
+                            targetItem.style.transform = 'translateX(20px)';
+
+                            setTimeout(() => {
+                                targetItem.remove();
+
+                                // Mise à jour dynamique des compteurs et des badges
+                                const badge = document.getElementById(
+                                    'notificationBadge');
+                                const textBadge = document.getElementById(
+                                    'textBadgeCount');
+                                const listContainer = document.getElementById(
+                                    'notificationList');
+
+                                let currentCount = document.querySelectorAll(
+                                    '.notification-item').length;
+
+                                if (textBadge) {
+                                    textBadge.textContent =
+                                        `${currentCount} nouvelle(s)`;
+                                }
+
+                                if (currentCount === 0) {
+                                    if (badge) badge.remove();
+                                    if (listContainer) {
+                                        listContainer.innerHTML = `
+                                        <div class="text-center py-4 text-muted small" id="emptyNotificationMessage">
+                                            <i data-lucide="bell-off" class="d-block mx-auto mb-2 text-muted opacity-50" size="28"></i>
+                                            Aucune nouvelle notification.
+                                        </div>
+                                    `;
+                                        lucide.createIcons();
+                                    }
+                                } else {
+                                    if (badge) badge.textContent = currentCount;
+                                }
+                            }, 300);
+                        })
+                        .catch(error => {
+                            console.error('Erreur lors de la mise à jour de la notification:',
+                                error);
+                        });
+                });
+            });
+        });
+    </script>
+
+    {{-- ============================================================
+     SCRIPT SWEETALERT2 : GESTION DES NOTIFICATIONS DE FEEDBACK
+============================================================ --}}
+    <script>
+        $(document).ready(function() {
+            // Configuration globale du Toast SweetAlert2 (haut à droite)
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 4000,
+                timerProgressBar: true,
+                didOpen: (toast) => {
+                    toast.addEventListener('mouseenter', Swal.stopTimer)
+                    toast.addEventListener('mouseleave', Swal.resumeTimer)
+                }
+            });
+
+            // 1. Flash messages de succès (Présence, Rapport, Dossier, etc.)
+            @if (session('presence_success') || session('rapport_success') || session('dossier_success') || session('success'))
+                Toast.fire({
+                    icon: 'success',
+                    title: "{{ session('presence_success') ?? (session('rapport_success') ?? (session('dossier_success') ?? session('success'))) }}"
+                });
+            @endif
+
+            // 2. Flash messages d'erreur personnalisés (Retards, doubles pointages, etc.)
+            @if (session('presence_error') || session('rapport_error') || session('dossier_error') || session('error'))
+                Toast.fire({
+                    icon: 'error',
+                    title: "{{ session('presence_error') ?? (session('rapport_error') ?? (session('dossier_error') ?? session('error'))) }}"
+                });
+            @endif
+
+            // 3. Gestion des erreurs de validation de formulaires Laravel ($errors)
+            @if ($errors->any())
+                let errorMessages = "";
+                @foreach ($errors->all() as $error)
+                    errorMessages += "• {{ $error }}<br>";
+                @endforeach
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Oups... Vérifiez le formulaire',
+                    html: `<div class="text-start text-sm small">${errorMessages}</div>`,
+                    confirmButtonColor: '#6366f1',
+                    customClass: {
+                        popup: 'rounded-4'
+                    }
+                });
+            @endif
+        });
     </script>
 
 </body>

@@ -12,17 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('dossiers', function (Blueprint $table) {
-            $table->enum('statut', ['en_attente', 'accepte', 'rejete'])
-                ->default('en_attente')
-                ->after('lettre_motivation');
-            $table->text('motif_rejet')->nullable()->after('statut');
+            $table->string('portfolio', 2048)->nullable()->change();
         });
     }
 
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
         Schema::table('dossiers', function (Blueprint $table) {
-            $table->dropColumn(['statut', 'motif_rejet']);
+            //
         });
     }
 };

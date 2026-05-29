@@ -5,14 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MyIntern</title>
-
+    <link rel="icon" type="image/png" href="{{ asset('logo_source.png') }}?v={{ time() }}">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+
+    {{-- Scripts essentiels chargés au début --}}
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <style>
         :root {
             --sidebar-width: 280px;
@@ -40,7 +43,6 @@
             padding: 2rem;
             transition: all 0.3s ease;
             min-width: 0;
-            /* Évite les débordements de flexbox */
         }
 
         /* Header interne (Top Bar) */
@@ -110,7 +112,8 @@
                         type="button" data-bs-toggle="dropdown">
                         <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
                             style="width: 32px; height: 32px; font-size: 0.8rem; font-weight: 800;">
-                            {{ auth()->check() ? strtoupper(substr(auth()->user()->name, 0, 1)) : '?' }} </div>
+                            {{ auth()->check() ? strtoupper(substr(auth()->user()->name, 0, 1)) : '?' }}
+                        </div>
                         <span
                             class="fw-bold d-none d-sm-inline">{{ auth()->check() ? auth()->user()->name : 'Invité' }}</span>
                     </button>
@@ -149,9 +152,11 @@
         </main>
     </div>
 
+    {{-- Bootstrap unique, chargé une seule fois proprement en bas du document --}}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
     <script>
-        // Initialisation des icônes Lucide
+        // Initialisation globale des icônes Lucide
         lucide.createIcons();
 
         // Gestion du menu mobile
@@ -161,18 +166,21 @@
 
         if (menuToggle) {
             menuToggle.addEventListener('click', () => {
-                sidebar.classList.toggle('show');
-                overlay.classList.toggle('show');
+                if (sidebar) sidebar.classList.toggle('show');
+                if (overlay) overlay.classList.toggle('show');
             });
         }
 
         if (overlay) {
             overlay.addEventListener('click', () => {
-                sidebar.classList.remove('show');
-                overlay.classList.remove('show');
+                if (sidebar) sidebar.classList.remove('show');
+                if (overlay) overlay.classList.remove('show');
             });
         }
     </script>
+
+    {{-- CETTE LIGNE MANQUAIT : Elle permet d'injecter les scripts spécifiques de tes pages filles (comme l'aperçu PDF) --}}
+    @stack('scripts')
 </body>
 
 </html>

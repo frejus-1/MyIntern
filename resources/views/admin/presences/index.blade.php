@@ -13,7 +13,6 @@
                     <h2 class="fw-bold text-dark mb-0" style="letter-spacing: -0.5px;">Registre des Présences</h2>
                     <p class="text-muted small mb-0">
                         <i class="bi bi-clock-history me-1 opacity-50"></i>
-                        {{-- Texte dynamique selon si c'est aujourd'hui ou l'archive --}}
                         @if (request()->routeIs('admin.presences'))
                             Pointages effectués aujourd'hui par les stagiaires.
                         @else
@@ -26,10 +25,9 @@
 
         {{-- Compteur dynamique --}}
         <div class="d-flex gap-2">
-            <div class="bg-white p-2 px-3 rounded-pill border shadow-sm">
-                <i data-lucide="users" class="text-primary me-1" size="18"></i>
+            <div class="bg-white p-2 px-3 rounded-pill border shadow-sm d-flex align-items-center">
+                <i class="bi bi-people text-primary me-2"></i>
                 <span class="fw-bold small text-dark">
-                    {{-- On utilise le count de la collection ou une variable globale --}}
                     {{ $presences->total() }} au total sur cette vue
                 </span>
             </div>
@@ -51,31 +49,40 @@
                     </thead>
                     <tbody>
                         @foreach ($presences as $presence)
+                            @php
+                                $stagiaire = $presence->user?->stagiaire;
+                                $initiale = $stagiaire ? strtoupper(substr($stagiaire->prenom, 0, 1)) : 'U';
+                            @endphp
                             <tr>
                                 <td class="ps-4">
                                     <div class="d-flex align-items-center gap-3">
                                         <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold"
                                             style="width: 35px; height: 35px;">
-                                            {{ strtoupper(substr($presence->user?->stagiaire?->prenom ?? 'U', 0, 1)) }}
+                                            {{ $initiale }}
                                         </div>
                                         <span class="fw-bold text-dark">
-                                            {{ $presence->user?->stagiaire?->prenom }}
-                                            {{ $presence->user?->stagiaire?->nom }}
+                                            @if ($stagiaire)
+                                                {{ $stagiaire->prenom }} {{ $stagiaire->nom }}
+                                            @else
+                                                <span class="text-muted fw-normal">Utilisateur inconnu</span>
+                                            @endif
+
                                             @if ($presence->user?->trashed())
-                                                <small class="badge bg-secondary" style="font-size: 0.6rem;">Archivé</small>
+                                                <small class="badge bg-secondary ms-1"
+                                                    style="font-size: 0.6rem;">Archivé</small>
                                             @endif
                                         </span>
                                     </div>
                                 </td>
 
                                 <td class="text-center text-muted">
-                                    {{ \Carbon\Carbon::parse($presence->date)->translatedFormat('d M Y') }}
+                                    {{ $presence->date?->translatedFormat('d M Y') ?? 'N/A' }}
                                 </td>
 
                                 <td class="text-center">
                                     @if ($presence->heure_arrivee)
                                         <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">
-                                            {{ \Carbon\Carbon::parse($presence->heure_arrivee)->format('H:i') }}
+                                            {{ $presence->heure_arrivee->format('H:i') }}
                                         </span>
                                     @else
                                         <span class="text-muted">--:--</span>
@@ -85,7 +92,7 @@
                                 <td class="text-center">
                                     @if ($presence->heure_depart)
                                         <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">
-                                            {{ \Carbon\Carbon::parse($presence->heure_depart)->format('H:i') }}
+                                            {{ $presence->heure_depart->format('H:i') }}
                                         </span>
                                     @else
                                         <span class="text-muted">--:--</span>
@@ -94,7 +101,7 @@
 
                                 <td class="text-center">
                                     @if ($presence->heure_arrivee)
-                                        @if (\Carbon\Carbon::parse($presence->heure_arrivee)->format('H:i') <= '09:00')
+                                        @if ($presence->heure_arrivee->format('H:i') <= '09:00')
                                             <span
                                                 class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">
                                                 À l'heure

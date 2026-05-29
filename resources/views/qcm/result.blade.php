@@ -8,7 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
         rel="stylesheet">
-
+    <link rel="icon" type="image/png" href="{{ asset('logo_source.png') }}?v={{ time() }}">
     <style>
         :root {
             --success: #10b981;
@@ -194,8 +194,8 @@
                 <a href="/qcm" class="btn-action btn-primary-custom shadow-sm">
                     Réessayer le test
                 </a>
-                <a href="/" class="btn-action btn-outline">
-                    Retour à l'accueil
+                <a href="/dashboard" class="btn-action btn-outline">
+                    Retour  à mon Dashboard
                 </a>
             @endif
         </div>

@@ -22,16 +22,32 @@ class QcmController extends Controller
             abort(403, 'Accès refusé');
         }
 
-        if (Result::where('user_id', $user->id)->exists()) {
-            return redirect()->route('dashboard')
-                ->with('error', 'Vous avez déjà passé le test');
+        $niveau = $user->stagiaire->niveau; // 👈 Récupération du niveau actuel
+
+        // 🔍 MODIFICATION : On cherche le dernier résultat lié UNIQUEMENT à ce niveau
+        $lastResult = Result::where('user_id', $user->id)
+            ->where('niveau', $niveau) // 👈 Filtre par niveau
+            ->latest()
+            ->first();
+
+        if ($lastResult) {
+            // ✅ A déjà validé CE niveau → bloqué définitivement pour ce niveau
+            if ($lastResult->score >= 80) {
+                return redirect()->route('dashboard')
+                    ->with('error', 'Vous avez déjà validé le test pour ce niveau avec un score suffisant.');
+            }
+
+            // ⏳ A échoué à CE niveau aujourd'hui → doit attendre demain
+            if ($lastResult->created_at->isToday()) {
+                $demain = $lastResult->created_at->addDay()->startOfDay()->format('d/m/Y à H:i');
+                return redirect()->route('dashboard')
+                    ->with('error', "Score insuffisant pour ce niveau. Vous pourrez repasser le test le {$demain}.");
+            }
         }
 
-        $niveau = $user->stagiaire->niveau;
-
         $map = [
-            'Première année' => ['HTML', 'CSS', 'JS', 'MySQL'],
-            'Deuxième année' => ['PHP', 'Laravel', 'Java', 'MySQL'],
+            'Première année'  => ['HTML', 'CSS', 'JS', 'MySQL'],
+            'Deuxième année'  => ['PHP', 'Laravel', 'Java', 'MySQL'],
             'Troisième année' => ['Laravel', 'Architecture', 'JavaScript']
         ];
 
@@ -52,7 +68,6 @@ class QcmController extends Controller
 
         $questions = $questions->shuffle()->take(15);
 
-        // 🔥 SESSION SECURE
         Session::put('qcm_questions', $questions->pluck('id')->toArray());
         Session::put('qcm_start', now());
 
@@ -71,12 +86,12 @@ class QcmController extends Controller
         $questionsAllowed = Session::get('qcm_questions');
         $start = Session::get('qcm_start');
 
-        // ⛔ temps limite
-        if (Carbon::parse($start)->diffInMinutes(now()) > 10) {
+        // ⛔ temps limite : 5 minutes
+        if (Carbon::parse($start)->diffInMinutes(now()) > 5) {
             Session::forget(['qcm_questions', 'qcm_start']);
 
             return redirect()->route('qcm.index')
-                ->withErrors(['error' => 'Temps dépassé']);
+                ->withErrors(['error' => 'Temps dépassé. Votre test a été soumis automatiquement.']);
         }
 
         // ⛔ anti brute force
@@ -86,7 +101,7 @@ class QcmController extends Controller
 
         RateLimiter::hit('qcm-' . $user->id);
 
-        $total = 0;
+        $total   = 0;
         $correct = 0;
 
         foreach ($request->answers ?? [] as $question_id => $answer_id) {
@@ -108,33 +123,30 @@ class QcmController extends Controller
 
         $score = $total > 0 ? ($correct / $total) * 100 : 0;
 
+        // 🔍 MODIFICATION : On enregistre le niveau actuel avec le résultat
         $result = Result::create([
-            'user_id' => $user->id,
-            'score' => $score,
+            'user_id'         => $user->id,
+            'niveau'          => $user->stagiaire->niveau, // 👈 Sauvegarde du niveau lié au score
+            'score'           => $score,
             'correct_answers' => $correct,
             'total_questions' => $total
         ]);
 
-        // 🔥 activation automatique
         if ($score >= 80 && $user->stagiaire) {
-            $user->stagiaire->update([
-                'statut' => 'actif'
-            ]);
+            $user->stagiaire->update(['statut' => 'actif']);
         }
 
-        // 🧹 CLEAN SESSION
+        // 🧹 CLEAN SESSION + RATE LIMITER
         Session::forget(['qcm_questions', 'qcm_start']);
+        RateLimiter::clear('qcm-' . $user->id);
 
-        // 📩 EMAIL RESULTAT
         try {
             Mail::to($user->email)->send(
                 new QcmResultMail($user, $score, $correct, $total)
             );
         } catch (\Exception $e) {
-            // ne bloque pas le système si email échoue
         }
 
-        // ✅ REDIRECTION PROPRE (IMPORTANT)
         return redirect()->route('qcm.result', $result->id);
     }
 
@@ -145,9 +157,9 @@ class QcmController extends Controller
             ->firstOrFail();
 
         return view('qcm.result', [
-            'score' => $result->score,
+            'score'   => $result->score,
             'correct' => $result->correct_answers,
-            'total' => $result->total_questions
+            'total'   => $result->total_questions
         ]);
     }
 }

@@ -596,14 +596,173 @@
                 transform: scale(0.98);
             }
         }
+
+        /* Styles spécifiques pour la section parcours premium */
+        .bg-glass-section {
+            background: rgba(255, 255, 255, 0.4) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .steps-timeline {
+            position: relative;
+        }
+
+        /* Ligne de connexion entre les étapes (visible uniquement sur PC) */
+        @media (min-width: 992px) {
+            .steps-timeline::before {
+                content: "";
+                position: absolute;
+                top: 45px;
+                left: 10%;
+                width: 80%;
+                height: 2px;
+                background: linear-gradient(to right, #6366f1, #a855f7, #6366f1);
+                opacity: 0.25;
+                z-index: 0;
+            }
+        }
+
+        .step-card {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 20px;
+            padding: 30px 20px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            height: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-card:hover {
+            transform: translateY(-8px);
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.08);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .step-badge-wrapper {
+            position: relative;
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 20px;
+        }
+
+        .step-number-premium {
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+        }
+
+        .step-icon-mini {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            z-index: 3;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
     </style>
+    <style>
+        /* STYLE PREMIUM POUR LES CARTES FONCTIONNALITÉS */
+        .glass-morphism-feature {
+            background: rgba(255, 255, 255, 0.45) !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.6) !important;
+            border-radius: 24px;
+            padding: 40px 30px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Effet de flottement continu discret */
+        .feature-card.float {
+            animation: floatAnimation 4s ease-in-out infinite;
+        }
+
+        /* On décale l'animation pour chaque carte pour un effet asynchrone plus naturel */
+        .row>div:nth-child(2) .feature-card.float {
+            animation-delay: 0.5s;
+        }
+
+        .row>div:nth-child(3) .feature-card.float {
+            animation-delay: 1s;
+        }
+
+        @keyframes floatAnimation {
+            0% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-6px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        /* Interactions au survol (Hover effects) */
+        .glass-morphism-feature:hover {
+            transform: translateY(-12px) scale(1.02) !important;
+            background: rgba(255, 255, 255, 0.85) !important;
+            border-color: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        /* Glows personnalisés et dynamiques selon l'action */
+        .glass-morphism-feature.animate-indigo:hover {
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.15), 0 0 0 1px rgba(99, 102, 241, 0.2);
+        }
+
+        .glass-morphism-feature.animate-danger:hover {
+            box-shadow: 0 20px 40px rgba(220, 53, 69, 0.15), 0 0 0 1px rgba(220, 53, 69, 0.2);
+        }
+
+        .glass-morphism-feature.animate-success:hover {
+            box-shadow: 0 20px 40px rgba(25, 135, 84, 0.15), 0 0 0 1px rgba(25, 135, 84, 0.2);
+        }
+
+        /* Animation douce de l'icône au survol de la carte */
+        .glass-morphism-feature:hover .icon-box-animate {
+            transform: scale(1.1) rotate(8deg);
+        }
+
+        .icon-box-style {
+            width: 65px;
+            height: 65px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 25px;
+            transition: all 0.4s ease;
+        }
+    </style>
+
 </head>
 
 <body>
-    <div id="loader">
-        <div class="spinner"></div>
-        <h5 class="mt-3 text-white">Chargement...</h5>
-    </div>
+    
     <nav class="navbar navbar-expand-lg sticky-top custom-navbar">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2" href="/">
@@ -670,75 +829,132 @@
 
         <section class="container position-relative mb-5 py-5" style="z-index: 2;">
             <div class="text-center mb-5 reveal reveal-left">
-                <h2 class="fw-800">Côté Stagiaire</h2>
-                <p class="text-muted">Tout ce dont vous avez besoin pour réussir votre stage.</p>
+                <span class="badge bg-indigo-soft text-indigo px-3 py-2 rounded-pill mb-2">Espace Travail</span>
+                <h2 class="fw-800 text-dark">Côté Stagiaire</h2>
+                <p class="text-muted max-width-600 mx-auto">Tout ce dont vous avez besoin au quotidien pour piloter et
+                    réussir votre stage.</p>
             </div>
 
-            <div class="row g-4 text-center">
+            <div class="row g-4 text-center justify-content-center">
+                <!-- Fonctionnalité 1 : QCM -->
                 <div class="col-md-4 reveal reveal-up">
-                    <div class="feature-card float pulse-glow glass-morphism animate-indigo">
-                        <div class="icon-box-animate bg-indigo-soft text-indigo">
-                            <i class="bi bi-patch-check fs-2 rotate-soft"></i>
+                    <div class="feature-card float glass-morphism-feature animate-indigo">
+                        <div class="icon-box-style bg-indigo-soft text-indigo">
+                            <i class="bi bi-patch-check fs-2"></i>
                         </div>
-                        <h5 class="fw-bold mt-3">Passage de QCM</h5>
-                        <p class="text-muted mb-0">Validez vos compétences grâce à nos tests interactifs de niveau.</p>
+                        <h5 class="fw-bold text-dark mt-3">Passage de QCM</h5>
+                        <p class="text-muted mb-0 small-lh">Validez vos compétences fondamentales grâce à nos tests
+                            interactifs de niveau.</p>
                     </div>
                 </div>
+
+                <!-- Fonctionnalité 2 : Présence -->
                 <div class="col-md-4 reveal reveal-right">
-                    <div class="feature-card float pulse-glow glass-morphism animate-danger">
-                        <div class="icon-box-animate bg-danger-soft text-danger">
-                            <i class="bi bi-geo-alt fs-2 rotate-soft"></i>
+                    <div class="feature-card float glass-morphism-feature animate-danger">
+                        <div class="icon-box-style bg-danger-soft text-danger">
+                            <i class="bi bi-geo-alt fs-2"></i>
                         </div>
-                        <h5 class="fw-bold mt-3">Présence Quotidienne</h5>
-                        <p class="text-muted mb-0">Marquez votre présence en un clic chaque matin avec géolocalisation.
-                        </p>
+                        <h5 class="fw-bold text-dark mt-3">Présence Quotidienne</h5>
+                        <p class="text-muted mb-0 small-lh">Marquez votre présence sécurisée en un clic chaque matin
+                            depuis votre terminal.</p>
                     </div>
                 </div>
+
+                <!-- Fonctionnalité 3 : Rapports -->
                 <div class="col-md-4 reveal reveal-zoom">
-                    <div class="feature-card float pulse-glow glass-morphism animate-success">
-                        <div class="icon-box-animate bg-success-soft text-success">
+                    <div class="feature-card float glass-morphism-feature animate-success">
+                        <div class="icon-box-style bg-success-soft text-success">
                             <i class="bi bi-file-earmark-text fs-2"></i>
                         </div>
-                        <h5 class="fw-bold mt-3">Rapports d'activité</h5>
-                        <p class="text-muted mb-0">Rédigez et soumettez vos accomplissements du jour facilement.</p>
+                        <h5 class="fw-bold text-dark mt-3">Rapports d'activité</h5>
+                        <p class="text-muted mb-0 small-lh">Rédigez, structurez et soumettez vos accomplissements de la
+                            journée en toute fluidité.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section id="steps" class="py-5 bg-glass-white shadow-sm position-relative"
+        <section id="steps" class="py-5 bg-glass-section shadow-sm position-relative"
             style="border-radius: 60px 60px 0 0; z-index: 2;">
             <div class="container py-5">
-                <h2 class="text-center fw-800 mb-5 reveal">Le parcours d'inscription</h2>
-                <div class="row g-4">
-                    <div class="col-md-3 reveal">
-                        <div class="step-pill-animate" style="--accent: #0d6efd;">
-                            <div class="step-number shadow-sm">1</div>
-                            <h6 class="fw-bold text-dark mt-3">Inscription Rapide</h6>
+                <div class="text-center mb-5 reveal">
+                    <span class="badge bg-indigo-soft text-indigo px-3 py-2 rounded-pill mb-2">Suivi &
+                        Intégration</span>
+                    <h2 class="fw-800 text-dark">Le parcours de candidature</h2>
+                    <p class="text-muted max-width-600 mx-auto">Découvrez les 5 étapes simples pour intégrer votre stage
+                        et configurer votre espace de travail.</p>
+                </div>
+
+                <!-- row-cols-md-3 et row-cols-lg-5 permettent de caler parfaitement les 5 éléments sur une ligne sur grand écran -->
+                <div
+                    class="row g-4 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 steps-timeline justify-content-center">
+
+                    <!-- Étape 1 -->
+                    <div class="col reveal">
+                        <div class="step-card text-center">
+                            <div class="step-badge-wrapper">
+                                <div class="step-number-premium bg-primary text-white shadow-sm">1</div>
+                                <div class="step-icon-mini text-primary"><i class="bi bi-person-plus-fill"></i></div>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-2">Inscription Rapide</h6>
                             <p class="text-muted small mb-0">Rejoignez la plateforme en 30 secondes.</p>
                         </div>
                     </div>
-                    <div class="col-md-3 reveal">
-                        <div class="step-pill-animate" style="--accent: #6610f2;">
-                            <div class="step-number shadow-sm">2</div>
-                            <h6 class="fw-bold text-dark mt-3">Test de Niveau</h6>
-                            <p class="text-muted small mb-0">Évaluez vos prérequis techniques.</p>
+
+                    <!-- Étape 2 -->
+                    <div class="col reveal">
+                        <div class="step-card text-center">
+                            <div class="step-badge-wrapper">
+                                <div class="step-number-premium bg-warning text-dark shadow-sm"
+                                    style="background-color: #ffc107 !important;">2</div>
+                                <div class="step-icon-mini text-warning"><i class="bi bi-folder-symlink-fill"></i>
+                                </div>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-2">Dépôt de Dossier</h6>
+                            <p class="text-muted small mb-0">Soumettez votre CV et vos documents requis.</p>
                         </div>
                     </div>
-                    <div class="col-md-3 reveal">
-                        <div class="step-pill-animate" style="--accent: #ffc107;">
-                            <div class="step-number shadow-sm">3</div>
-                            <h6 class="fw-bold text-dark mt-3">Validation Admin</h6>
-                            <p class="text-muted small mb-0">Vérification de votre profil.</p>
+
+                    <!-- Étape 3 -->
+                    <div class="col reveal">
+                        <div class="step-card text-center">
+                            <div class="step-badge-wrapper">
+                                <div class="step-number-premium bg-info text-white shadow-sm"
+                                    style="background-color: #0dcaf0 !important;">3</div>
+                                <div class="step-icon-mini text-info"><i class="bi bi-cpu-fill"></i></div>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-2">Test de Niveau</h6>
+                            <p class="text-muted small mb-0">Évaluez vos prérequis techniques via un QCM.</p>
                         </div>
                     </div>
-                    <div class="col-md-3 reveal">
-                        <div class="step-pill-animate" style="--accent: #198754;">
-                            <div class="step-number shadow-sm">4</div>
-                            <h6 class="fw-bold text-dark mt-3">Dashboard Prêt</h6>
-                            <p class="text-muted small mb-0">Commencez officiellement !</p>
+
+                    <!-- Étape 4 -->
+                    <div class="col reveal">
+                        <div class="step-card text-center">
+                            <div class="step-badge-wrapper">
+                                <div class="step-number-premium bg-danger text-white shadow-sm"
+                                    style="background-color: #dc3545 !important;">4</div>
+                                <div class="step-icon-mini text-danger"><i class="bi bi-shield-lock-fill"></i></div>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-2">Validation Admin</h6>
+                            <p class="text-muted small mb-0">Vérification et approbation de votre profil par l'équipe.
+                            </p>
                         </div>
                     </div>
+
+                    <!-- Étape 5 -->
+                    <div class="col reveal">
+                        <div class="step-card text-center">
+                            <div class="step-badge-wrapper">
+                                <div class="step-number-premium bg-success text-white shadow-sm"
+                                    style="background-color: #198754 !important;">5</div>
+                                <div class="step-icon-mini text-success"><i class="bi bi-speedometer2"></i></div>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-2">Dashboard Prêt</h6>
+                            <p class="text-muted small mb-0">Commencez officiellement votre suivi et vos rapports !</p>
+                        </div>
+                    </div>
+
                 </div>
             </div>
         </section>

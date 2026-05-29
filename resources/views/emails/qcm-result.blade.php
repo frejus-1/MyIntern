@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Résultat de votre évaluation</title>
+    <link rel="icon" type="image/png" href="{{ asset('logo_source.png') }}?v={{ time() }}">
 </head>
 
 <body
@@ -24,7 +25,7 @@
                             style="background: linear-gradient(135deg, #6366f1, #a855f7); padding: 40px 20px;">
                             <h1
                                 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -1px;">
-                                GESTION STAGIAIRE
+                                MyIntern
                             </h1>
                         </td>
                     </tr>
@@ -86,7 +87,7 @@
                                             <td style="color: #991b1b; font-size: 15px;">
                                                 <strong>⚠️ Information</strong><br>
                                                 Votre score est inférieur au seuil d'activation automatique (80%). Votre
-                                                dossier va être examiné manuellement par un administrateur.
+                                                dossier va être examiné manuellement par un administrateur.Ou repasser demain pour passer le test(24H).
                                             </td>
                                         </tr>
                                     </table>

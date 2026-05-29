@@ -16,6 +16,21 @@
         </div>
     @endif
 
+    {{-- Affichage des erreurs de validation (ex: motif de rejet manquant) --}}
+    @if ($errors->any())
+        <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i data-lucide="alert-triangle"></i>
+                <span class="fw-bold">Veuillez corriger les erreurs suivantes :</span>
+            </div>
+            <ul class="mb-0 ps-4 small">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="mb-4 d-flex align-items-center gap-3">
         <a href="{{ route('admin.rapports') }}"
             class="btn btn-outline-secondary rounded-circle p-2 d-flex align-items-center justify-content-center"
@@ -88,6 +103,7 @@
         </div>
 
         <div class="col-lg-4">
+            {{-- BLOC STATUT --}}
             <div class="card border-0 shadow-sm mb-4" style="border-radius: 24px;">
                 <div class="card-body p-4 text-center">
                     <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3"
@@ -110,30 +126,106 @@
                 </div>
             </div>
 
+            {{-- BLOC ACTIONS OU FEEDBACK DEJA SAISI --}}
             <div class="card border-0 shadow-sm" style="border-radius: 24px;">
                 <div class="card-body p-4">
-                    <h6 class="fw-bold mb-3 text-center">Décision administrative</h6>
-                    <div class="d-grid gap-2">
-                        <form method="POST" action="{{ route('admin.rapports.valider', $rapport->id) }}">
-                            @csrf
-                            <button
-                                class="btn btn-success w-100 rounded-3 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                                <i data-lucide="check" size="18"></i> Valider
+                    @if ($rapport->statut == 'en_attente')
+                        <h6 class="fw-bold mb-3 text-center text-dark">Décision administrative</h6>
+                        <div class="d-grid gap-2">
+                            {{-- Bouton qui ouvre le modal de validation --}}
+                            <button type="button"
+                                class="btn btn-success w-100 rounded-3 py-2 fw-bold d-flex align-items-center justify-content-center gap-2"
+                                data-bs-toggle="modal" data-bs-target="#modalValider">
+                                <i data-lucide="check" size="18"></i> Valider...
                             </button>
-                        </form>
 
-                        <form method="POST" action="{{ route('admin.rapports.rejeter', $rapport->id) }}">
-                            @csrf
-                            <button
-                                class="btn btn-outline-danger w-100 rounded-3 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                                <i data-lucide="x" size="18"></i> Rejeter
+                            {{-- Bouton qui ouvre le modal de rejet --}}
+                            <button type="button"
+                                class="btn btn-outline-danger w-100 rounded-3 py-2 fw-bold d-flex align-items-center justify-content-center gap-2"
+                                data-bs-toggle="modal" data-bs-target="#modalRejeter">
+                                <i data-lucide="x" size="18"></i> Rejeter...
                             </button>
-                        </form>
-                    </div>
+                        </div>
+                    @else
+                        {{-- Si le rapport est déjà traité, on affiche le feedback laissé --}}
+                        <h6 class="fw-bold mb-2 d-flex align-items-center gap-2 text-dark">
+                            <i data-lucide="message-square" size="16" class="text-muted"></i> Feedback enregistré
+                        </h6>
+                        <div class="p-3 rounded-3 bg-light border small text-secondary" style="line-height: 1.5;">
+                            {{ $rapport->feedback ?? 'Aucun commentaire laissé.' }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
+
+    {{-- MODAL : VALIDATION --}}
+    @if ($rapport->statut == 'en_attente')
+        <div class="modal fade" id="modalValider" tabindex="-1" aria-labelledby="modalValiderLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                    <form method="POST" action="{{ route('admin.rapports.valider', $rapport->id) }}">
+                        @csrf
+                        <div class="modal-header border-0 pt-4 px-4">
+                            <h5 class="modal-title fw-bold text-dark" id="modalValiderLabel">Valider le rapport</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body px-4 py-3">
+                            <p class="text-muted small">Vous êtes sur le point de valider ce rapport d'activité. Vous
+                                pouvez y ajouter des remarques ou des encouragements.</p>
+                            <div class="mb-2">
+                                <label for="feedbackValider" class="form-label text-dark fw-semibold small">Feedback /
+                                    Commentaire (Optionnel)</label>
+                                <textarea class="form-control rounded-3" id="feedbackValider" name="feedback" rows="4"
+                                    placeholder="Ex: Très bon travail, la structure est claire et concise. 👍"></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pb-4 px-4 gap-2">
+                            <button type="button" class="btn btn-light rounded-3 px-3 fw-semibold"
+                                data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-success rounded-3 px-4 fw-bold">Confirmer la
+                                validation</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {{-- MODAL : REJET --}}
+        <div class="modal fade" id="modalRejeter" tabindex="-1" aria-labelledby="modalRejeterLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                    <form method="POST" action="{{ route('admin.rapports.rejeter', $rapport->id) }}">
+                        @csrf
+                        <div class="modal-header border-0 pt-4 px-4">
+                            <h5 class="modal-title fw-bold text-danger" id="modalRejeterLabel">Rejeter le rapport</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body px-4 py-3">
+                            <p class="text-muted small">Le rejet impose de spécifier un motif clair afin que le stagiaire
+                                comprenne les corrections attendues avant sa prochaine soumission.</p>
+                            <div class="mb-2">
+                                <label for="feedbackRejeter" class="form-label text-dark fw-semibold small">Motif du rejet
+                                    (Obligatoire)</label>
+                                <textarea class="form-control rounded-3 @error('feedback') is-invalid @enderror" id="feedbackRejeter" name="feedback"
+                                    rows="4" required
+                                    placeholder="Ex: Les détails techniques de la base de données manquent. Merci de compléter cette section..."></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pb-4 px-4 gap-2">
+                            <button type="button" class="btn btn-light rounded-3 px-3 fw-semibold"
+                                data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-danger rounded-3 px-4 fw-bold">Confirmer le
+                                rejet</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <style>
         .tracking-wider {

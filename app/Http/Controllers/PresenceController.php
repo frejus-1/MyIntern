@@ -4,11 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Presence;
+use Carbon\Carbon;
 
 class PresenceController extends Controller
 {
-
-
     public function index()
     {
         $presences = Presence::where('user_id', auth()->id())
@@ -17,6 +16,7 @@ class PresenceController extends Controller
 
         return view('presences.index', compact('presences'));
     }
+
     public function store()
     {
         $user = auth()->user();

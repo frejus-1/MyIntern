@@ -12,11 +12,13 @@ use App\Models\Result;
 use App\Models\Stagiaire;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use App\Notifications\ReportFeedbackNotification; // Importé pour notifier les rapports
+use App\Notifications\DossierStatusNotification;  // À créer pour notifier les dossiers
 
 class AdminController extends Controller
 {
     /* =========================
-       📊 DASHBOARD ADMIN
+        📊 DASHBOARD ADMIN
     ========================= */
     public function index()
     {
@@ -25,18 +27,18 @@ class AdminController extends Controller
             'actifs' => Stagiaire::where('statut', 'actif')->count(),
             'inactifs' => Stagiaire::where('statut', '!=', 'actif')->count(),
             'rapportsEnAttente' => Rapport::where('statut', 'en_attente')->count(),
-            'presencesAujourdhui' => Presence::whereDate('date', now())->count(),
+            'presencesAujourdhui' => Presence::whereDate('date', Carbon::today())->count(),
             'moyenneQcm' => Result::avg('score') ?? 0,
         ]);
     }
 
     /* =========================
-       👥 INSCRIPTIONS
+       👥 INSCRIPTIONS ET STATUT STAGIAIRE
     ========================= */
     public function inscriptions()
     {
         $stagiaires = User::where('role', 'stagiaire')
-            ->with(['stagiaire' => fn($q) => $q->withTrashed()]) // Ajout de withTrashed
+            ->with(['stagiaire' => fn($q) => $q->withTrashed()])
             ->latest()
             ->paginate(5, ['*'], 'stagiaires_page');
 
@@ -46,29 +48,26 @@ class AdminController extends Controller
     public function showStagiaire($id)
     {
         $user = User::with('stagiaire')->findOrFail($id);
-
         return view('admin.dossiers.show', compact('user'));
     }
 
     public function activerStagiaire($id)
     {
-        // On récupère l'utilisateur avec ses deux relations
-        $user = User::with(['dossier', 'stagiaire'])->findOrFail($id);
+        $user = User::with('dossier')->findOrFail($id);
 
-        // 1. Mise à jour de la table 'dossiers' (pour l'affichage du statut au stagiaire)
-        if ($user->dossier) {
-            $user->dossier->update([
-                'statut' => 'accepte' // Utilise le mot que ton stagiaire attend dans sa vue
-            ]);
+        if (!$user->dossier || $user->dossier->statut !== 'accepte') {
+            return back()->with(
+                'inscription_error',
+                'Impossible d\'activation ce stagiaire : son dossier d\'inscription doit d\'abord être accepté.'
+            );
         }
 
-        // 2. Mise à jour de la table 'stagiaires' (pour la gestion administrative)
         $user->stagiaire()->updateOrCreate(
             ['user_id' => $user->id],
-            ['statut' => 'en_attente']
+            ['statut' => 'actif']
         );
 
-        return back()->with('success', 'Le dossier est validé et le stagiaire est actif !');
+        return back()->with('inscription_success', 'Stagiaire activé avec succès.');
     }
 
     public function desactiverStagiaire($id)
@@ -76,65 +75,63 @@ class AdminController extends Controller
         $user = User::with('stagiaire')->findOrFail($id);
 
         if (!$user->stagiaire) {
-            return back()->with('error', 'Stagiaire introuvable');
+            return back()->with('inscription_error', 'Stagiaire introuvable');
         }
 
         $user->stagiaire->update([
             'statut' => 'inactif'
         ]);
 
-        return back()->with('success', 'Stagiaire désactivé avec succès');
+        return back()->with('inscription_success', 'Stagiaire désactivé avec succès.');
     }
-
-    /* =========================
-       📍 PRESENCES
-    ========================= */
 
     public function presences()
     {
-        $today = \Carbon\Carbon::today();
+        $today = Carbon::today();
 
         $presences = Presence::with([
             'user' => fn($q) => $q->withTrashed(),
             'user.stagiaire' => fn($q) => $q->withTrashed(),
         ])
-            // On affiche uniquement les pointages dont la DATE est aujourd'hui
             ->whereDate('date', $today)
             ->orderByDesc('created_at')
-            ->paginate(5, ['*'], 'presences_page');
+            ->paginate(10, ['*'], 'presences_page');
 
         return view('admin.presences.index', compact('presences'));
     }
+
     public function presenceByUser($id)
     {
-        $presences = Presence::with('user.stagiaire')
+        $presences = Presence::with([
+            'user' => fn($q) => $q->withTrashed(),
+            'user.stagiaire' => fn($q) => $q->withTrashed(),
+        ])
             ->where('user_id', $id)
-            ->get();
+            ->orderByDesc('date')
+            ->orderByDesc('created_at')
+            ->paginate(15);
 
         return view('admin.presences.user', compact('presences'));
     }
 
-    /* ============================================================
-    📍 ARCHIVES (Toutes les présences des jours précédents)
-   ============================================================ */
     public function archivePresences()
     {
-        $today = \Carbon\Carbon::today();
+        $today = Carbon::today();
 
         $presences = Presence::with([
             'user' => fn($q) => $q->withTrashed(),
             'user.stagiaire' => fn($q) => $q->withTrashed(),
         ])
-            // On affiche tout ce qui est strictement INFÉRIEUR à la date d'aujourd'hui
             ->whereDate('date', '<', $today)
-            ->orderByDesc('date') // Trier par jour d'abord
-            ->orderByDesc('created_at') // Puis par heure de pointage
-            ->paginate(10);
+            ->orderByDesc('date')
+            ->orderByDesc('created_at')
+            ->paginate(15);
 
         return view('admin.presences.archive', compact('presences'));
     }
+
     /* =========================
-       📝 RAPPORTS
+        📝 RAPPORTS (MIS À JUOR AVEC NOTIFICATIONS)
     ========================= */
     public function rapports()
     {
@@ -150,61 +147,69 @@ class AdminController extends Controller
 
     public function showRapport($id)
     {
-        $rapport = Rapport::with('user.stagiaire')
-            ->findOrFail($id);
-
+        $rapport = Rapport::with('user.stagiaire')->findOrFail($id);
         return view('admin.rapports.show', compact('rapport'));
     }
 
-    public function validerRapport($id)
+    public function validerRapport(Request $request, $id)
     {
         $rapport = Rapport::findOrFail($id);
-        $rapport->update([
-            'statut' => 'validé',
-            'feedback' => 'Bon travail 👍'
+
+        $request->validate([
+            'feedback' => 'nullable|string|max:1000',
         ]);
 
+        $feedback = $request->input('feedback') ?? 'Bon travail 👍';
 
-        return back()->with('success', 'Rapport validé');
+        $rapport->update([
+            'statut' => 'validé',
+            'feedback' => $feedback
+        ]);
+
+        // NOTIFICATION : On alerte le stagiaire que son rapport est validé
+        $stagiaire = User::findOrFail($rapport->user_id);
+        $stagiaire->notify(new ReportFeedbackNotification($rapport));
+
+        return back()->with('success', 'Le rapport a été validé avec succès.');
     }
 
-    public function rejeterRapport($id)
+    public function rejeterRapport(Request $request, $id)
     {
         $rapport = Rapport::findOrFail($id);
+
+        $request->validate([
+            'feedback' => 'required|string|min:5|max:1000',
+        ], [
+            'feedback.required' => 'Vous devez fournir un motif ou des pistes d\'amélioration pour rejeter ce rapport.',
+        ]);
 
         $rapport->update([
             'statut' => 'rejeté',
-            'feedback' => 'À améliorer ❗'
+            'feedback' => $request->input('feedback')
         ]);
 
-        return back()->with('error', 'Rapport rejeté');
+        // NOTIFICATION : On alerte le stagiaire que son rapport est rejeté avec les corrections demandées
+        $stagiaire = User::findOrFail($rapport->user_id);
+        $stagiaire->notify(new ReportFeedbackNotification($rapport));
+
+        return back()->with('error', 'Le rapport a été rejeté.');
     }
 
     /* =========================
-       📊 QCM / SCORES
+        📊 QCM / SCORES
     ========================= */
     public function scores()
     {
-        // Tableau (pagination)
         $scores = Result::with([
-            'user' => function ($q) {
-                $q->withTrashed();
-            },
-            'user.stagiaire' => function ($q) {
-                $q->withTrashed();
-            }
+            'user' => fn($q) => $q->withTrashed(),
+            'user.stagiaire' => fn($q) => $q->withTrashed()
         ])
             ->orderByDesc('score')
             ->paginate(10, ['*'], 'scores_page');
 
-        // Graphique (tous les résultats)
         $allScores = Result::with([
-            'user' => function ($q) {
-                $q->withTrashed();
-            },
-            'user.stagiaire' => function ($q) {
-                $q->withTrashed();
-            }
+            'user' => fn($q) => $q->withTrashed(),
+            'user.stagiaire' => fn($q) => $q->withTrashed()
         ])
             ->orderByDesc('score')
             ->get();
@@ -221,6 +226,9 @@ class AdminController extends Controller
         ]);
     }
 
+    /* =========================
+        ⚙️ ACTIONS GLOBALES & ARCHIVES
+    ========================= */
     public function downloadPdf($id)
     {
         $rapport = Rapport::findOrFail($id);
@@ -235,12 +243,9 @@ class AdminController extends Controller
     {
         $user = User::with('stagiaire')->findOrFail($id);
 
-        // Supprimer stagiaire lié (si existe)
         if ($user->stagiaire) {
             $user->stagiaire->delete();
         }
-
-        // Supprimer user
         $user->delete();
 
         return back()->with('delete_success', 'Stagiaire supprimé avec succès');
@@ -250,11 +255,9 @@ class AdminController extends Controller
     {
         $rapport = Rapport::findOrFail($id);
 
-        // supprimer fichier si existe
         if ($rapport->fichier) {
             Storage::disk('public')->delete($rapport->fichier);
         }
-
         $rapport->delete();
 
         return back()->with('rapport_success', 'Rapport supprimé avec succès');
@@ -265,21 +268,20 @@ class AdminController extends Controller
         return view('admin.archive.index', [
             'stagiaires' => User::onlyTrashed()
                 ->where('role', 'stagiaire')
-                ->with(['stagiaire' => function ($q) {
-                    $q->withTrashed();
-                }])
+                ->with(['stagiaire' => fn($q) => $q->withTrashed()])
                 ->latest()
                 ->get(),
 
             'rapports' => Rapport::onlyTrashed()
-                ->with(['user' => function ($q) {
-                    $q->withTrashed();
-                }, 'user.stagiaire'])
+                ->with(['user' => fn($q) => $q->withTrashed(), 'user.stagiaire'])
                 ->latest()
                 ->get(),
 
             'presences' => Presence::onlyTrashed()
-                ->with(['user' => fn($q) => $q->withTrashed(), 'user.stagiaire' => fn($q) => $q->withTrashed()])
+                ->with([
+                    'user' => fn($q) => $q->withTrashed(),
+                    'user.stagiaire' => fn($q) => $q->withTrashed()
+                ])
                 ->latest()
                 ->paginate(10, ['*'], 'presences_page')
         ]);
@@ -288,7 +290,6 @@ class AdminController extends Controller
     public function restoreRapport($id)
     {
         $rapport = Rapport::withTrashed()->findOrFail($id);
-
         $rapport->restore();
 
         return back()->with('success', 'Rapport restauré avec succès');
@@ -298,11 +299,9 @@ class AdminController extends Controller
     {
         $rapport = Rapport::withTrashed()->findOrFail($id);
 
-        // supprimer fichier si existe
         if ($rapport->fichier) {
             Storage::disk('public')->delete($rapport->fichier);
         }
-
         $rapport->forceDelete();
 
         return back()->with('success', 'Rapport supprimé définitivement');
@@ -315,30 +314,23 @@ class AdminController extends Controller
             ->findOrFail($id);
 
         DB::transaction(function () use ($user) {
-
-            // supprimer stagiaire si existe
             if ($user->stagiaire) {
                 $user->stagiaire->forceDelete();
             }
-
-            // supprimer user définitivement
             $user->forceDelete();
         });
 
         return back()->with('success', 'Utilisateur supprimé définitivement');
     }
+
     public function restoreUser($id)
     {
         $user = User::onlyTrashed()
-            ->with(['stagiaire' => function ($q) {
-                $q->withTrashed();
-            }])
+            ->with(['stagiaire' => fn($q) => $q->withTrashed()])
             ->findOrFail($id);
 
-        // restaurer user
         $user->restore();
 
-        // restaurer stagiaire si existant
         if ($user->stagiaire) {
             $user->stagiaire->restore();
         }
@@ -354,49 +346,165 @@ class AdminController extends Controller
             'presencesAujourdhui' => Presence::whereDate('date', now())->count(),
         ]);
     }
-
-    /* =========================
-    👥 GESTION DES DOSSIERS
-   ========================= */
-
-    // 1. Tous les dossiers
+    /* ============================================================
+        📁 GESTION DES DOSSIERS (MIS À JOUX AVEC PASSAGE ACTIF)
+    ============================================================ */
     public function dossiersTous()
     {
-        $stagiaires = User::where('role', 'stagiaire')->with('stagiaire')->latest()->paginate(10);
+        $stagiaires = User::where('role', 'stagiaire')->with(['dossier', 'stagiaire'])->latest()->paginate(10);
         return view('admin.dossiers.tous', compact('stagiaires'));
     }
 
-    // 2. Dossiers en attente
     public function dossiersEnAttente()
     {
         $stagiaires = User::where('role', 'stagiaire')
             ->whereHas('dossier', function ($q) {
-                $q->where('statut', 'en attente');
+                $q->where('statut', 'en_attente');
             })
-            ->with('dossier') // CRUCIAL : charger la table dossiers
+            ->with(['dossier', 'stagiaire'])
             ->latest()
             ->paginate(10);
 
         return view('admin.dossiers.en-attente', compact('stagiaires'));
     }
 
-    // 3. Dossiers acceptés (Note : change 'accepter' par 'actif' si tu veux qu'ils soient activés direct)
     public function dossiersAcceptes()
     {
         $stagiaires = User::where('role', 'stagiaire')
-            ->whereHas('stagiaire', fn($q) => $q->where('statut', 'actif'))
-            ->with('dossier')
+            ->whereHas('dossier', fn($q) => $q->where('statut', 'accepte'))
+            ->with(['dossier', 'stagiaire'])
             ->latest()
             ->paginate(10);
+
         return view('admin.dossiers.acceptes', compact('stagiaires'));
     }
 
-    // 4. Dossiers refusés
     public function dossiersRefuses()
     {
         $stagiaires = User::where('role', 'stagiaire')
-            ->whereHas('stagiaire', fn($q) => $q->where('statut', 'rejeter'))
-            ->with('dossier')->latest()->paginate(10);
+            ->whereHas('dossier', fn($q) => $q->where('statut', 'rejete'))
+            ->with(['dossier', 'stagiaire'])
+            ->latest()
+            ->paginate(10);
+
         return view('admin.dossiers.refuses', compact('stagiaires'));
+    }
+
+    /* ============================================================
+        📁 GESTION DES DOSSIERS (WORKFLOW AVEC TEST QCM)
+    ============================================================ */
+
+    public function accepterDossier($id)
+    {
+        $user = User::with(['dossier', 'stagiaire'])->findOrFail($id);
+
+        if ($user->dossier) {
+            // 1. On accepte le dossier administratif
+            $user->dossier->update([
+                'statut' => 'accepte',
+                'motif_rejet' => null
+            ]);
+
+            // 2. RÈGLE COMMANDE : Après acceptation du dossier, le stagiaire reste "en_attente"
+            // Il devra passer le QCM ou être activé manuellement plus tard.
+            $user->stagiaire()->updateOrCreate(
+                ['user_id' => $user->id],
+                ['statut' => 'en_attente']
+            );
+
+            // Liaison explicite pour la notification
+            $user->dossier->setRelation('user', $user);
+
+            // NOTIFICATION (Le mail informera le stagiaire que son dossier est OK, place au test !)
+            $user->notify(new DossierStatusNotification($user->dossier));
+
+            session()->flash('dossier_success', 'Le dossier a été accepté. Le stagiaire est maintenant en attente de validation de son test QCM.');
+
+            if (request()->wantsJson() || request()->ajax()) {
+                return response()->json(['success' => true]);
+            }
+
+            return back();
+        }
+
+        if (request()->wantsJson() || request()->ajax()) {
+            session()->flash('dossier_error', 'Aucun dossier trouvé pour cet utilisateur.');
+            return response()->json(['success' => false], 404);
+        }
+
+        return back()->with('dossier_error', 'Aucun dossier trouvé pour cet utilisateur.');
+    }
+
+    public function rejeterDossier(Request $request, $id)
+    {
+        $request->validate([
+            'motif_rejet' => 'required|string|min:10|max:500',
+        ], [
+            'motif_rejet.required' => 'Vous devez obligatoirement fournir un motif de rejet.',
+            'motif_rejet.min' => 'Le motif doit faire au moins 10 caractères pour guider le stagiaire.',
+        ]);
+
+        $user = User::with(['dossier', 'stagiaire'])->findOrFail($id);
+
+        if ($user->dossier) {
+            // 1. Le dossier passe à 'rejete'
+            $user->dossier->update([
+                'statut' => 'rejete',
+                'motif_rejet' => $request->input('motif_rejet')
+            ]);
+
+            // 2. Si le dossier est rejeté, le profil stagiaire devient d'office 'inactif'
+            if ($user->stagiaire) {
+                $user->stagiaire->update([
+                    'statut' => 'inactif'
+                ]);
+            }
+
+            $user->dossier->setRelation('user', $user);
+            $user->notify(new DossierStatusNotification($user->dossier));
+
+            session()->flash('dossier_success', 'Le dossier a été rejeté et le motif a été enregistré.');
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => true]);
+            }
+
+            return back();
+        }
+
+        return back()->with('dossier_error', 'Aucun dossier trouvé pour cet utilisateur.');
+    }
+
+    public function reexaminerDossier($id)
+    {
+        $user = User::with(['dossier', 'stagiaire'])->findOrFail($id);
+
+        if ($user->dossier) {
+            $user->dossier->update(['statut' => 'en_attente']);
+
+            if ($user->stagiaire) {
+                $user->stagiaire->update(['statut' => 'en_attente']);
+            }
+
+            // CORRECTION TECHNIQUE : Liaison de la relation pour la notification
+            $user->dossier->setRelation('user', $user);
+
+            // NOTIFICATION
+            $user->notify(new DossierStatusNotification($user->dossier));
+
+            session()->flash('dossier_success', 'Le dossier a été remis en attente pour réexamen.');
+
+            return back();
+        }
+
+        return back()->with('dossier_error', 'Aucun dossier trouvé pour cet utilisateur.');
+    }
+
+    public function showDossier($id)
+    {
+        $user = User::with(['dossier', 'stagiaire'])->findOrFail($id);
+        $origine = request()->query('from', 'tous');
+
+        return view('admin.dossiers.show', compact('user', 'origine'));
     }
 }

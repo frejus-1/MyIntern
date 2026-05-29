@@ -1,17 +1,17 @@
 @extends('admin.layout')
 
 @section('content')
-    @if (session('success'))
+    @if (session('inscription_success'))
         <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center gap-2">
             <i data-lucide="check-circle"></i>
-            <span class="fw-bold">{{ session('success') }}</span>
+            <span class="fw-bold">{{ session('inscription_success') }}</span>
         </div>
     @endif
 
-    @if (session('error'))
+    @if (session('inscription_error'))
         <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center gap-2">
             <i data-lucide="alert-circle"></i>
-            <span class="fw-bold">{{ session('error') }}</span>
+            <span class="fw-bold">{{ session('inscription_error') }}</span>
         </div>
     @endif
 
@@ -53,7 +53,7 @@
         </div>
         <div class="badge bg-primary px-3 py-2 rounded-pill d-inline-flex align-items-center">
             <i class="bi bi-people-fill me-2"></i>
-            <span>{{ count($stagiaires) }} Stagiaires au total</span>
+            <span>{{ $stagiaires->total() }} Stagiaires au total</span>
         </div>
     </div>
 
@@ -115,6 +115,7 @@
                                     @if ($user->stagiaire->statut != 'actif')
                                         <form method="POST" action="{{ route('admin.inscriptions.activer', $user->id) }}">
                                             @csrf
+                                            <input type="hidden" name="flash_scope" value="inscription">
                                             <button
                                                 class="btn btn-sm btn-success rounded-3 px-3 d-flex align-items-center gap-1 shadow-sm">
                                                 <i data-lucide="user-check" size="14"></i> Activer
@@ -124,6 +125,7 @@
                                         <form method="POST"
                                             action="{{ route('admin.inscriptions.desactiver', $user->id) }}">
                                             @csrf
+                                            <input type="hidden" name="flash_scope" value="inscription">
                                             <button
                                                 class="btn btn-sm btn-outline-danger rounded-3 px-3 d-flex align-items-center gap-1">
                                                 <i data-lucide="user-x" size="14"></i> Désactiver

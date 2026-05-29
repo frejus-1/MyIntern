@@ -45,7 +45,6 @@
             margin-bottom: 30px;
         }
 
-        /* TIMER & SCORE AREA */
         .info-bar {
             display: flex;
             justify-content: space-between;
@@ -77,7 +76,6 @@
             }
         }
 
-        /* PROGRESS BAR */
         .progress-container {
             margin-bottom: 35px;
         }
@@ -94,7 +92,6 @@
             transition: width 0.4s ease;
         }
 
-        /* QUESTION BOX */
         .question-box {
             display: none;
             animation: slideUp 0.4s ease-out;
@@ -120,7 +117,6 @@
             margin-bottom: 25px;
         }
 
-        /* OPTIONS STYLING */
         .option {
             display: flex;
             align-items: center;
@@ -138,7 +134,6 @@
             background-color: #f8fafc;
         }
 
-        /* Quand le radio est coché, on style le parent */
         input[type="radio"]:checked+.option-text {
             color: var(--primary);
             font-weight: 600;
@@ -156,7 +151,6 @@
             accent-color: var(--primary);
         }
 
-        /* BUTTONS */
         .actions {
             display: flex;
             gap: 12px;
@@ -212,9 +206,10 @@
         <h2 class="title text-center">
             <i class="bi bi-journal-check text-primary me-2"></i>Évaluation Finale
         </h2>
+
         <div class="info-bar">
             <div id="timerBox" class="timer-pill">
-                ⏱ <span id="timer">--</span>
+                ⏱ <span id="timer">5:00</span>
             </div>
             <div class="timer-pill">
                 ✅ <span id="liveScore">0</span> / {{ count($questions) }}
@@ -227,14 +222,15 @@
             </div>
         </div>
 
-        <form method="POST" action="/qcm" id="form">
+        <form method="POST" action="{{ route('qcm.submit') }}" id="form">
             @csrf
 
             @foreach ($questions as $i => $q)
                 <div class="question-box" id="q{{ $i }}">
                     <div class="question-title">
-                        <span class="text-muted" style="font-size: 0.9rem; display: block; margin-bottom: 5px;">Question
-                            {{ $i + 1 }} sur {{ count($questions) }}</span>
+                        <span class="text-muted" style="font-size: 0.9rem; display: block; margin-bottom: 5px;">
+                            Question {{ $i + 1 }} sur {{ count($questions) }}
+                        </span>
                         {{ $q->question }}
                     </div>
 
@@ -258,19 +254,18 @@
     </div>
 
     <script>
-        let time = 300;
+        let time = 300; // ⏱ 5 minutes = 300 secondes
         let current = 0;
         let total = {{ count($questions) }};
         let violations = 0;
-        let isSubmitting = false; // <-- NOUVEAU : Verrou pour la redirection
+        let isSubmitting = false;
         const form = document.getElementById('form');
 
         /* ================= TIMER ================= */
         const timerInterval = setInterval(() => {
             let min = Math.floor(time / 60);
             let sec = time % 60;
-            const timerElement = document.getElementById('timer');
-            timerElement.innerText = `${min}:${sec < 10 ? '0' : ''}${sec}`;
+            document.getElementById('timer').innerText = `${min}:${sec < 10 ? '0' : ''}${sec}`;
 
             if (time <= 60) {
                 document.getElementById('timerBox').classList.add('danger');
@@ -278,9 +273,10 @@
 
             if (time <= 0) {
                 clearInterval(timerInterval);
-                isSubmitting = true; // On verrouille avant le submit auto
+                isSubmitting = true;
                 form.submit();
             }
+
             time--;
         }, 1000);
 
@@ -289,9 +285,7 @@
             document.querySelectorAll('.question-box').forEach(q => q.style.display = 'none');
             document.getElementById('q' + i).style.display = 'block';
 
-            let percent = ((i + 1) / total) * 100;
-            document.getElementById('progressBar').style.width = percent + '%';
-
+            document.getElementById('progressBar').style.width = (((i + 1) / total) * 100) + '%';
             document.getElementById('btnPrev').style.visibility = (i === 0) ? 'hidden' : 'visible';
 
             if (i === total - 1) {
@@ -304,8 +298,7 @@
         }
 
         function next() {
-            let qBox = document.getElementById('q' + current);
-            if (!qBox.querySelector('input:checked')) {
+            if (!document.getElementById('q' + current).querySelector('input:checked')) {
                 alert("Veuillez sélectionner une réponse avant de continuer.");
                 return;
             }
@@ -332,41 +325,32 @@
             });
         });
 
-        /* ================= ANTI-TRICHE AVEC VERROU ================= */
-
+        /* ================= ANTI-TRICHE ================= */
         function punish(reason) {
-            if (isSubmitting) return; // <-- SI ON ENVOIE LE FORMULAIRE, ON NE PUNIT PAS
-
+            if (isSubmitting) return;
             violations++;
-            let limit = 2;
+            const limit = 2;
 
             if (violations < limit) {
                 alert(`Attention ! Le changement d'onglet est interdit. (Avertissement ${violations}/${limit})`);
             } else {
-                isSubmitting = true; // On verrouille pour éviter les doubles alertes
+                isSubmitting = true;
                 alert("Tricherie répétée : l'examen est soumis automatiquement.");
                 form.submit();
             }
         }
 
-        // Gestion de la soumission manuelle
         form.addEventListener('submit', () => {
-            isSubmitting = true; // <-- ON DÉSACTIVE L'ANTI-TRICHE ICI
+            isSubmitting = true;
         });
 
-        // 1. Détection de changement d'onglet
         document.addEventListener("visibilitychange", () => {
-            if (document.hidden && !isSubmitting) { // <-- VERIFICATION DU VERROU
-                punish("Changement d'onglet ou fenêtre quittée");
-            }
+            if (document.hidden && !isSubmitting) punish("Changement d'onglet");
         });
 
-        // 2. Gestion du Plein Écran
         function startFullScreen() {
             if (!document.fullscreenElement && !isSubmitting) {
-                document.documentElement.requestFullscreen().catch(err => {
-                    console.log("Plein écran refusé");
-                });
+                document.documentElement.requestFullscreen().catch(() => {});
             }
         }
 
@@ -375,22 +359,18 @@
         });
 
         document.addEventListener("fullscreenchange", () => {
-            if (!document.fullscreenElement && !isSubmitting) { // <-- VERIFICATION DU VERROU
-                punish("Sortie du mode plein écran");
-            }
+            if (!document.fullscreenElement && !isSubmitting) punish("Sortie plein écran");
         });
 
-        // 3. Blocage clic droit et raccourcis
         document.addEventListener('contextmenu', e => {
             if (!isSubmitting) e.preventDefault();
         });
 
         document.addEventListener('keydown', e => {
             if (isSubmitting) return;
-
-            if (e.keyCode == 123 ||
-                (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) ||
-                (e.ctrlKey && (e.keyCode == 85 || e.keyCode == 67 || e.keyCode == 86))) {
+            if (e.keyCode === 123 ||
+                (e.ctrlKey && e.shiftKey && [73, 74].includes(e.keyCode)) ||
+                (e.ctrlKey && [85, 67, 86].includes(e.keyCode))) {
                 e.preventDefault();
                 punish("Raccourci interdit");
             }
@@ -399,14 +379,13 @@
         /* ================= AUTOSAVE ================= */
         setInterval(() => {
             if (isSubmitting) return;
-            const formData = new FormData(form);
             fetch('/autosave-qcm', {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                 },
-                body: formData
-            }).catch(err => console.log("Erreur sauvegarde auto"));
+                body: new FormData(form)
+            }).catch(() => {});
         }, 10000);
     </script>
 
