@@ -29,7 +29,7 @@ class PasswordOtpController extends Controller
             [
                 'code' => $code,
                 'attempts' => 0,
-                'expires_at' => Carbon::now()->addMinutes(15),
+                'expires_at' => Carbon::now()->addMinutes(10),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]

@@ -37,10 +37,13 @@ class AdminController extends Controller
     ========================= */
     public function inscriptions()
     {
-        $stagiaires = User::where('role', 'stagiaire')
+        // On récupère tous les stagiaires triés par niveau pour alimenter le groupBy de Blade
+        $stagiaires = User::where('users.role', 'stagiaire')
+            ->join('stagiaires', 'users.id', '=', 'stagiaires.user_id')
             ->with(['stagiaire' => fn($q) => $q->withTrashed()])
-            ->latest()
-            ->paginate(5, ['*'], 'stagiaires_page');
+            ->orderBy('stagiaires.niveau', 'asc') // Tri par ordre croissant de niveau (Niveau 1, Niveau 2...)
+            ->select('users.*') // Évite l'écrasement des IDs de la table users
+            ->get();
 
         return view('admin.inscriptions', compact('stagiaires'));
     }

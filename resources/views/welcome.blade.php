@@ -503,6 +503,8 @@
             justify-content: center;
             align-items: center;
             z-index: 9999;
+            transition: opacity 0.3s ease-out;
+            /* Ajoute cette ligne pour un effet fondu */
         }
 
         .spinner {
@@ -762,7 +764,9 @@
 </head>
 
 <body>
-    
+    <div id="loader">
+        <div class="spinner"></div>
+    </div>
     <nav class="navbar navbar-expand-lg sticky-top custom-navbar">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2" href="/">
@@ -897,7 +901,7 @@
                                 <div class="step-icon-mini text-primary"><i class="bi bi-person-plus-fill"></i></div>
                             </div>
                             <h6 class="fw-bold text-dark mb-2">Inscription Rapide</h6>
-                            <p class="text-muted small mb-0">Rejoignez la plateforme en 30 secondes.</p>
+                            <p class="text-muted small mb-0">Rejoignez la plateforme en 5 minutes.</p>
                         </div>
                     </div>
 
@@ -919,21 +923,8 @@
                     <div class="col reveal">
                         <div class="step-card text-center">
                             <div class="step-badge-wrapper">
-                                <div class="step-number-premium bg-info text-white shadow-sm"
-                                    style="background-color: #0dcaf0 !important;">3</div>
-                                <div class="step-icon-mini text-info"><i class="bi bi-cpu-fill"></i></div>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-2">Test de Niveau</h6>
-                            <p class="text-muted small mb-0">Évaluez vos prérequis techniques via un QCM.</p>
-                        </div>
-                    </div>
-
-                    <!-- Étape 4 -->
-                    <div class="col reveal">
-                        <div class="step-card text-center">
-                            <div class="step-badge-wrapper">
                                 <div class="step-number-premium bg-danger text-white shadow-sm"
-                                    style="background-color: #dc3545 !important;">4</div>
+                                    style="background-color: #dc3545 !important;">3</div>
                                 <div class="step-icon-mini text-danger"><i class="bi bi-shield-lock-fill"></i></div>
                             </div>
                             <h6 class="fw-bold text-dark mb-2">Validation Admin</h6>
@@ -941,6 +932,21 @@
                             </p>
                         </div>
                     </div>
+
+                    <!-- Étape 4 -->
+                    <div class="col reveal">
+                        <div class="step-card text-center">
+                            <div class="step-badge-wrapper">
+                                <div class="step-number-premium bg-info text-white shadow-sm"
+                                    style="background-color: #0dcaf0 !important;">4</div>
+                                <div class="step-icon-mini text-info"><i class="bi bi-cpu-fill"></i></div>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-2">Test de Niveau</h6>
+                            <p class="text-muted small mb-0">Évaluez vos prérequis techniques via un QCM.</p>
+                        </div>
+                    </div>
+
+
 
                     <!-- Étape 5 -->
                     <div class="col reveal">

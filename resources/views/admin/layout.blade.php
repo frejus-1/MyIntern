@@ -35,6 +35,43 @@
             overflow-x: hidden;
         }
 
+        /* ----------------------------------
+           CSS DU LOADER (AJOUTÉ)
+        ------------------------------------- */
+        #loader {
+            position: fixed;
+            width: 100%;
+            height: 100vh;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.3s ease-out;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-bottom-color: var(--primary);
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+
+        @keyframes rotation {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
         /* SIDEBAR STYLE SAAS */
         .sidebar {
             width: var(--sidebar-width);
@@ -312,7 +349,6 @@
             }
         }
 
-        /* AJUSTEMENT CRITIQUE : Évite les bugs de clic sur l'icône Lucide */
         .btn-delete-notif {
             z-index: 10;
         }
@@ -330,6 +366,10 @@
 </head>
 
 <body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+    </div>
 
     <div class="sidebar" id="sidebar">
         <div class="logo-box d-flex align-items-center gap-2">
@@ -602,9 +642,8 @@
                 });
             });
 
-            // 6. Gestion Asynchrone des Notifications Admin (Correction Définitive)
+            // 6. Gestion Asynchrone des Notifications Admin
             $(document).on('click', '.notification-item', function(e) {
-                // Si la cible réelle du clic est le bouton poubelle, on bloque tout ici
                 if ($(e.target).closest('.btn-delete-notif').length) {
                     return;
                 }
@@ -624,10 +663,9 @@
                 });
             });
 
-            // Événement dédié exclusif pour le bouton Poubelle
             $(document).on('click', '.btn-delete-notif', function(e) {
                 e.preventDefault();
-                e.stopPropagation(); // Coupe court à la propagation vers le parent .notification-item
+                e.stopPropagation();
 
                 let item = $(this).closest('.notification-item');
                 let notifId = item.data('id');
@@ -719,6 +757,17 @@
             }
         });
     </script>
+
+    <script>
+        window.addEventListener("load", function() {
+            const loader = document.getElementById("loader");
+            if (loader) {
+                loader.style.opacity = "0";
+                setTimeout(() => loader.style.display = "none", 300);
+            }
+        });
+    </script>
+
     @stack('scripts')
 </body>
 

@@ -309,10 +309,31 @@
         .edit-mode-active .avatar-preview-wrapper:hover {
             filter: brightness(0.75);
         }
+
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.3s ease-out;
+            opacity: 1;
+            /* Forcé par défaut au départ */
+        }
     </style>
 </head>
 
 <body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+    </div>
 
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -1314,6 +1335,31 @@
                     }
                 });
             @endif
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const loader = document.getElementById("loader");
+
+            if (loader) {
+                // Effet de fondu sortant
+                loader.style.opacity = "0";
+
+                // Masquage total après la transition CSS (300ms)
+                setTimeout(() => {
+                    loader.style.display = "none";
+                }, 300);
+            }
+        });
+
+        // Sécurité de secours : Au cas où DOMContentLoaded a été manqué ou ralenti
+        window.addEventListener("load", function() {
+            const loader = document.getElementById("loader");
+            if (loader && loader.style.display !== "none") {
+                loader.style.opacity = "0";
+                setTimeout(() => loader.style.display = "none", 300);
+            }
         });
     </script>
 
